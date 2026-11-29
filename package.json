@@ -1,0 +1,23 @@
+{
+  "name": "establo-yogurt",
+  "version": "0.1.0",
+  "description": "Sistema de gestión de El Establo de Yogurt (Diseño Detallado de Software, UNAS)",
+  "main": "backend/src/server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "migrar": "node backend/src/migrar.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\""
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.15.2",
+    "pg": "^8.13.1"
+  }
+}

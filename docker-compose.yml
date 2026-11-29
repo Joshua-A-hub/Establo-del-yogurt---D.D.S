@@ -1,0 +1,73 @@
+# El Establo de Yogurt: tres servicios, como en la sección 3.3.4 del informe.
+#   db      -> PostgreSQL 16 (crea los roles al primer arranque)
+#   migrate -> aplica las migraciones con el rol establo_admin y termina
+#   app     -> API + frontend, con el rol establo_app (sin permisos de DDL)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD: ${DB_ADMIN_PASSWORD}
+      APP_DB_PASSWORD: ${DB_APP_PASSWORD}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build: .
+    command: ["node", "backend/src/migrar.js"]
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: establo_admin
+      DB_PASSWORD: ${DB_ADMIN_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build: .
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: establo_app
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+      EMISOR: ${EMISOR:-simulado}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el archivo .env}
+      ADMIN_USUARIO: ${ADMIN_USUARIO:-}
+      ADMIN_CLAVE: ${ADMIN_CLAVE:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      DEMO_CLAVE: ${DEMO_CLAVE:-}
+      EMPRESA_RUC: ${EMPRESA_RUC:-}
+      EMPRESA_NOMBRE: ${EMPRESA_NOMBRE:-}
+      EMPRESA_DIRECCION: ${EMPRESA_DIRECCION:-}
+      REENVIO_MINUTOS: ${REENVIO_MINUTOS:-}
+      PSE_URL: ${PSE_URL:-}
+      PSE_TOKEN: ${PSE_TOKEN:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/salud"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  datos_postgres:

@@ -1,0 +1,43 @@
+/* Tokens visuales (Sesión 21). Todos los pares de color usados para texto cumplen WCAG 2.2 AA (>= 4.5:1);
+   los bordes y el foco cumplen >= 3:1. Ver docs/sesiones/ para la tabla de contrastes verificados. */
+:root {
+  /* Color */
+  --color-primary: #8a1c4f;        /* arándano; texto blanco sobre él: 8.9:1 */
+  --color-primary-hover: #6e1640;  /* 11.3:1 con blanco */
+  --color-fondo: #fbf7f2;          /* crema */
+  --color-superficie: #ffffff;
+  --color-texto: #1f1a17;          /* 16.2:1 sobre el fondo */
+  --color-texto-suave: #5b524b;    /* 7.2:1 sobre el fondo */
+  --color-borde: #7a6f66;          /* 4.9:1 sobre blanco */
+  --color-borde-suave: #d9d0c7;    /* solo decorativo */
+  --color-foco: #1a5fd0;           /* 5.9:1 sobre blanco */
+  --color-error: #a3201a;          /* 7.6:1 sobre blanco */
+  --color-error-fondo: #fdeae8;
+  --color-ok: #14591f;
+  --color-ok-fondo: #e3f4e7;
+
+  /* Estados de pedido: siempre con texto e icono, nunca solo color */
+  --estado-pendiente-texto: #7a4b00;  --estado-pendiente-fondo: #fff1d6;
+  --estado-camino-texto: #0b4f8a;     --estado-camino-fondo: #e3f0fb;
+  --estado-entregada-texto: #14591f;  --estado-entregada-fondo: #e3f4e7;
+  --estado-cancelada-texto: #a3201a;  --estado-cancelada-fondo: #fdeae8;
+  --estado-neutro-texto: #3b342f;     --estado-neutro-fondo: #ece6df;
+
+  /* Tipografía (pila del sistema: sin descargas, carga rápida y sin dependencias externas) */
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --texto-base: 1rem;      /* 16 px */
+  --texto-pequeno: .875rem;
+  --texto-h1: 1.5rem;
+  --texto-h2: 1.25rem;
+  --interlineado: 1.5;
+
+  /* Espaciado (escala de 4 px) */
+  --espacio-1: .25rem; --espacio-2: .5rem; --espacio-3: .75rem; --espacio-4: 1rem;
+  --espacio-5: 1.5rem; --espacio-6: 2rem;
+
+  /* Forma */
+  --radio-control: 8px;
+  --radio-tarjeta: 12px;
+  --objetivo-minimo: 44px;  /* ergonomía táctil (la guía S20 lo recomienda; WCAG 2.5.8 exige 24 px) */
+  --foco: 3px solid var(--color-foco);
+}
