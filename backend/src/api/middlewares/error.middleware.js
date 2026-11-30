@@ -44,6 +44,7 @@ function manejadorErrores(log = console) {
       idOperacion: req.idOperacion,
     };
     if (error.campo) cuerpo.campo = error.campo;
+    if (error.params) cuerpo.params = error.params; // para traducir el mensaje en el navegador (S22)
     if (error.extra) Object.assign(cuerpo, error.extra);
     if (error.extra && error.extra.reintentarEnSegundos) res.setHeader('Retry-After', String(error.extra.reintentarEnSegundos));
     if (error.detalles) {

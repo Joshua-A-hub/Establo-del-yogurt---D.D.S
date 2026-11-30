@@ -5,7 +5,7 @@ const { validar, validarObjeto } = require('../middlewares/validacion.middleware
 const Idempotencia = require('../middlewares/idempotencia');
 const { ValidacionError, errorCampo } = require('../../core/domain/errors/errores');
 
-const ADMIN = 'ADMINISTRADOR'; const VENDEDOR = 'VENDEDOR';
+const ADMIN = 'ADMINISTRADOR'; const VENDEDOR = 'VENDEDOR'; const PRODUCCION = 'PRODUCCION';
 const envolver = (fn) => async (req, res, next) => { try { await fn(req, res); } catch (e) { next(e); } };
 const MAX_LINEAS = 50;
 
@@ -75,7 +75,7 @@ function ventasRoutes({ authService, ventaService, idempotencia = new Idempotenc
     res.status(repetida ? 200 : 201).json(resultado);
   }));
 
-  router.get('/ventas', auth, exigirRol(ADMIN, VENDEDOR), envolver(async (req, res) => {
+  router.get('/ventas', auth, exigirRol(ADMIN, VENDEDOR, PRODUCCION), envolver(async (req, res) => {
     const f = validarObjeto(req.query, {
       canal: { tipo: 'enumerado', valores: ['LOCAL', 'DELIVERY', 'MAYORISTA'], etiqueta: 'el canal' },
       estado: { tipo: 'enumerado', valores: ['REGISTRADA', 'ANULADA'], etiqueta: 'el estado' },
@@ -91,7 +91,7 @@ function ventasRoutes({ authService, ventaService, idempotencia = new Idempotenc
     res.json({ ventas: await ventaService.listar({ canal: f.canal, estado: f.estado, estadoEntrega: f.entrega, desde: f.desde, hasta: f.hasta, limite }) });
   }));
 
-  router.get('/ventas/:id', auth, exigirRol(ADMIN, VENDEDOR), envolver(async (req, res) => {
+  router.get('/ventas/:id', auth, exigirRol(ADMIN, VENDEDOR, PRODUCCION), envolver(async (req, res) => {
     res.json(await ventaService.obtener(idDe(req)));
   }));
 

@@ -1,6 +1,6 @@
 /* Diseño adaptable: móvil primero. Puntos de cambio decididos por el contenido, no por marcas de teléfono (Sesión 20):
    - 720 px: el menú pasa de botón desplegable a barra horizontal y el formulario usa dos columnas.
-   - 960 px: la bandeja muestra lista y detalle lado a lado. */
+   - 720 px: también la bandeja muestra lista y detalle lado a lado (medido sin desbordes desde 720 px, S20). */
 
 .cabecera { background: var(--color-superficie); border-bottom: 1px solid var(--color-borde-suave); padding: var(--espacio-2) var(--espacio-4); }
 .cabecera__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); max-width: 75rem; margin: 0 auto; }
@@ -60,6 +60,8 @@
 .formulario { display: grid; gap: var(--espacio-4); grid-template-columns: minmax(0, 1fr); }
 .item { display: grid; gap: var(--espacio-2); grid-template-columns: minmax(0, 1fr); padding: var(--espacio-3); border: 1px solid var(--color-borde-suave); border-radius: var(--radio-control); margin-bottom: var(--espacio-3); background: var(--color-superficie); }
 .item__cantidad { max-width: 8rem; }
+/* El foco del teclado no debe quedar bajo la barra fija del total (WCAG 2.2, 2.4.11). */
+@media (max-width: 719px) { html { scroll-padding-bottom: 11rem; } }
 .resumen-venta { position: sticky; bottom: 0; background: var(--color-superficie); border-top: 2px solid var(--color-borde-suave); padding: var(--espacio-3) var(--espacio-4); margin: 0 calc(var(--espacio-4) * -1); }
 .resumen-venta .fila { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); flex-wrap: wrap; }
 
@@ -85,7 +87,7 @@
   .resumen-venta { position: static; margin: 0; border: 1px solid var(--color-borde-suave); border-radius: var(--radio-tarjeta); }
 }
 
-@media (min-width: 960px) {
+@media (min-width: 720px) {
   .bandeja { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
   .bandeja[data-vista="detalle"] .bandeja__lista, .bandeja[data-vista="lista"] .bandeja__detalle { display: block; }
   .bandeja__detalle { position: sticky; top: var(--espacio-4); }
