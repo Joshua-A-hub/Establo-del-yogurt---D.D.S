@@ -19,12 +19,14 @@ function ruta() {
   return { nombre: 'pedidos', id: id || null };
 }
 
+let volverA = null; // pantalla a la que se vuelve tras ingresar de nuevo
+let borradorVenta = null; // venta en curso cuando terminó la sesión: { uid, datos }
 function limpiarVista() { vista?.instancia?.destruir?.(); vista = null; }
 
 function pintarCabecera() {
   const puedeVender = usuario.rol === 'VENDEDOR';
   const r = ruta();
-  document.title = usuario.rol === 'PRODUCCION' ? t('marca') : `${t(r.nombre === 'nueva' ? 'nav.nueva' : 'nav.pedidos')} — ${t('marca')}`; // título distinto por pantalla (WCAG 2.4.2)
+  document.title = `${t(r.nombre === 'nueva' ? 'nav.nueva' : 'nav.pedidos')} — ${t('marca')}`; // título distinto por pantalla (WCAG 2.4.2)
   $('#cabecera').innerHTML = `
     <div class="cabecera__fila">
       <a class="marca" href="#/pedidos">${esc(t('marca'))}</a>
@@ -46,6 +48,11 @@ function pintarCabecera() {
     const abierto = $('#nav').classList.toggle('abierto');
     $('#herramientas').classList.toggle('abierto', abierto);
     $('#btn-menu').setAttribute('aria-expanded', String(abierto));
+  });
+  $('#cabecera').addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !$('#nav').classList.contains('abierto')) return;
+    $('#nav').classList.remove('abierto'); $('#herramientas').classList.remove('abierto');
+    $('#btn-menu').setAttribute('aria-expanded', 'false'); $('#btn-menu').focus();
   });
   $('#nav').addEventListener('click', () => { $('#nav').classList.remove('abierto'); $('#herramientas').classList.remove('abierto'); $('#btn-menu').setAttribute('aria-expanded', 'false'); });
   $('#idioma').addEventListener('change', (e) => { cambiarIdioma(e.target.value); pintarApp(true); });
@@ -79,17 +86,16 @@ function pintarApp(soloIdioma = false) {
 function montarRuta() {
   const r = ruta();
   const contenedor = $('#principal');
-  if (usuario.rol === 'PRODUCCION') {
-    limpiarVista();
-    contenedor.innerHTML = `<h1>${esc(t('marca'))}</h1><div class="aviso aviso--info"><p>${esc(t('errores.sinPantallas'))}</p></div>`;
-    return;
-  }
   if (r.nombre === 'nueva' && usuario.rol !== 'VENDEDOR') { location.hash = '#/pedidos'; return; }
   if (vista && vista.nombre === 'pedidos' && r.nombre === 'pedidos') { vista.instancia.irA(r.id); return; } // misma bandeja: solo cambia el detalle
   limpiarVista();
   const div = document.createElement('div');
   contenedor.replaceChildren(div);
-  if (r.nombre === 'nueva') vista = { nombre: 'nueva', instancia: montarNuevaVenta(div) };
+  if (r.nombre === 'nueva') {
+    const b = borradorVenta && borradorVenta.uid === usuario.id ? borradorVenta.datos : null;
+    borradorVenta = null;
+    vista = { nombre: 'nueva', instancia: montarNuevaVenta(div, b) };
+  }
   else vista = { nombre: 'pedidos', instancia: montarBandeja(div, { usuario, id: r.id }) };
 }
 
@@ -101,7 +107,12 @@ function pintar() {
     const aviso = avisoLogin; avisoLogin = null;
     vista = { nombre: 'login', instancia: montarLogin(raiz, {
       aviso,
-      alEntrar: (u) => { usuario = u; location.hash = '#/pedidos'; pintar(); enfocarTitulo(); },
+      alEntrar: (u) => {
+        usuario = u;
+        if (borradorVenta && borradorVenta.uid !== u.id) borradorVenta = null;
+        location.hash = volverA || '#/pedidos'; volverA = null;
+        pintar(); enfocarTitulo();
+      },
       alCambiarIdioma: (c) => { cambiarIdioma(c); vista.instancia.repintar(); document.documentElement.lang = c; document.title = `${t('login.titulo')} — ${t('marca')}`; },
     }) };
     return;
@@ -117,7 +128,11 @@ window.addEventListener('hashchange', () => {
   if (vista && vista.nombre !== 'pedidos') enfocarTitulo();
 });
 
-alSesionExpirada(() => { usuario = null; avisoLogin = { tipo: 'info', clave: 'login.sesionExpirada' }; pintar(); });
+alSesionExpirada(() => {
+  volverA = location.hash;
+  const b = vista?.instancia?.borrador?.();
+  borradorVenta = b && usuario ? { uid: usuario.id, datos: b } : null;
+  usuario = null; avisoLogin = { tipo: 'info', clave: 'login.sesionExpirada' }; pintar(); });
 
 (async function iniciar() {
   document.documentElement.lang = idioma();

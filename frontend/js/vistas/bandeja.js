@@ -37,8 +37,9 @@ export function montarBandeja(contenedor, { usuario, id }) {
     if (!e.id) return `<div class="tarjeta vacio">${esc(t('bandeja.seleccione'))}</div>`;
     if (e.cargandoDetalle) return `<div class="tarjeta vacio" role="status">${esc(t('bandeja.cargando'))}</div>`;
     if (e.errorDetalle) {
-      const m = textoError(e.errorDetalle);
-      return `<div class="aviso aviso--error" role="alert"><p>${esc(m.mensaje)} ${esc(m.accion)}</p></div>`;
+      const m = e.errorDetalle.estado === 404 ? { mensaje: t('ventaNoEncontrada'), accion: '' } : textoError(e.errorDetalle);
+      return `<a class="volver btn btn--secundario" href="#/pedidos" style="margin-bottom:1rem">${esc(t('detalle.volver'))}</a>
+        <div class="aviso aviso--error" role="alert"><p>${esc(m.mensaje)} ${esc(m.accion)}</p></div>`;
     }
     const v = e.detalle; if (!v) return '';
     const en = v.entrega; const est = v.estado === 'ANULADA' ? 'ANULADA' : (en ? en.estado : v.estado);
@@ -81,7 +82,7 @@ export function montarBandeja(contenedor, { usuario, id }) {
         </div>
         <h3 style="margin-top:1rem">${esc(t('detalle.comprobantes'))}</h3>
         ${v.comprobantes && v.comprobantes.length
-          ? `<ul>${v.comprobantes.map((c) => `<li>${esc(c.numero)} · ${esc(c.tipo)} · ${esc(c.estadoSunat)}</li>`).join('')}</ul>`
+          ? `<ul>${v.comprobantes.map((c) => `<li>${esc(c.numero)} · ${esc(t(`comprobante.${c.tipo}`))} · ${esc(t(`sunat.${c.estadoSunat}`))}</li>`).join('')}</ul>`
           : `<p class="suave">${esc(t('detalle.sinComprobantes'))}</p>`}
         ${puedeAvanzar && ['PENDIENTE', 'EN_CAMINO'].includes(en.estado) ? `<div class="acciones">
           ${en.estado === 'PENDIENTE' ? `<button class="btn" type="button" data-avanzar="EN_CAMINO">${esc(t('detalle.enCamino'))}</button>` : ''}
@@ -132,7 +133,7 @@ export function montarBandeja(contenedor, { usuario, id }) {
     e.cargandoDetalle = true; e.errorDetalle = null; e.aviso = null; pintar();
     try { e.detalle = await api.venta(e.id); } catch (err) { e.errorDetalle = err; e.detalle = null; }
     e.cargandoDetalle = false; pintar();
-    if (window.matchMedia('(max-width: 959px)').matches) { const h = $('#titulo-detalle'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
+    if (window.matchMedia('(max-width: 719px)').matches) { const h = $('#titulo-detalle'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
   }
 
   function enfocarDetalle() { const h = $('#titulo-detalle'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }

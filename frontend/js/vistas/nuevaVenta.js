@@ -9,9 +9,9 @@ const CANALES = ['LOCAL', 'DELIVERY', 'MAYORISTA'];
 const PAGOS = ['EFECTIVO', 'YAPE', 'PLIN'];
 const claveNueva = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
 
-export function montarNuevaVenta(contenedor) {
+export function montarNuevaVenta(contenedor, borrador = null) {
   const vacio = () => ({ canal: '', clienteId: '', pago: '', items: [{ productoId: '', cantidad: '1' }], entrega: { direccion: '', referencia: '', hora: '' } });
-  const e = { fase: 'cargando', datos: vacio(), productos: [], clientes: [], envio: null, errores: {}, resumen: [], aviso: null, resultado: null, clave: null, sucio: false };
+  const e = { fase: 'cargando', datos: borrador ? JSON.parse(JSON.stringify(borrador)) : vacio(), productos: [], clientes: [], envio: null, errores: {}, resumen: [], aviso: null, resultado: null, clave: null, sucio: !!borrador };
 
   const requiereCliente = () => ['DELIVERY', 'MAYORISTA'].includes(e.datos.canal);
   const productoPorId = (id) => e.productos.find((p) => String(p.id) === String(id));
@@ -121,6 +121,7 @@ export function montarNuevaVenta(contenedor) {
 
     contenedor.innerHTML = `
       <div class="barra-titulo"><h1>${esc(t('venta.titulo'))}</h1></div>
+      <p class="suave" id="leyenda-obligatorios">${esc(t('venta.leyendaObligatorios'))}</p>
       <div id="avisos-venta">${pintarResumenErrores()}${e.aviso ? `<div class="aviso aviso--error" role="alert" tabindex="-1" id="aviso-venta"><h2>${esc(e.aviso.titulo)}</h2><p>${esc(e.aviso.texto)}</p></div>` : ''}</div>
       <form id="form-venta" novalidate>
         <div class="formulario">
@@ -176,7 +177,16 @@ export function montarNuevaVenta(contenedor) {
   // ---------- eventos ----------
   function leer(ev) {
     const el = ev.target; const d = e.datos; e.sucio = true; e.clave = null; // cambió el contenido: otra operación
-    if (el.name === 'canal') { d.canal = el.value; e.errores = {}; e.resumen = []; pintar(); const r = $(`input[name="canal"][value="${el.value}"]`); r && r.focus(); return; }
+    if (el.name === 'canal') {
+      d.canal = el.value;
+      // Solo se quita el error resuelto y los que dejan de aplicar con el nuevo canal; los demás siguen visibles.
+      const quitar = ['canal'];
+      if (!requiereCliente()) quitar.push('cliente');
+      if (d.canal !== 'DELIVERY') quitar.push('direccion');
+      quitar.forEach((k) => delete e.errores[k]);
+      const vigentes = new Set(Object.values(e.errores).map((x) => x.id));
+      e.resumen = e.resumen.filter((x) => vigentes.has(x.id));
+      pintar(); const r = $(`input[name="canal"][value="${el.value}"]`); r && r.focus(); return; }
     if (el.name === 'pago') { d.pago = el.value; delete e.errores.pago; e.resumen = e.resumen.filter((x) => x.id !== 'f-pago'); pintar(); const r = $(`input[name="pago"][value="${el.value}"]`); r && r.focus(); return; }
     if (el.id === 'f-cliente') {
       d.clienteId = el.value;
@@ -251,5 +261,5 @@ export function montarNuevaVenta(contenedor) {
     contenedor.innerHTML = `<h1>${esc(t('venta.titulo'))}</h1><div class="aviso aviso--error" role="alert"><p><strong>${esc(t('venta.errorDatos'))}</strong> ${esc(mm.mensaje)} ${esc(mm.accion)}</p></div>`;
   });
 
-  return { repintar: pintar, destruir() {}, haySinGuardar: () => e.sucio && e.fase !== 'exito' };
+  return { repintar: pintar, destruir() {}, haySinGuardar: () => e.sucio && e.fase !== 'exito', borrador: () => (e.sucio && e.fase !== 'exito' ? e.datos : null) };
 }

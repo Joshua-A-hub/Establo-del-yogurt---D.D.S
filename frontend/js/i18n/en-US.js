@@ -51,10 +51,17 @@ export default {
     faltaCanal: 'Choose the sales channel.', faltaPago: 'Choose the payment method.', faltaCliente: 'Choose the customer: this channel requires one.',
     faltaProducto: 'Choose a product.', cantidadInvalida: 'Enter a whole number between 1 and 9999.', faltaDireccion: 'Enter the delivery address (at least 3 letters).',
     sinProductos: 'Add at least one product.',
-    fallaTitulo: 'The sale could not be recorded', fallaServidor: 'The system did not respond.', fallaAccion: 'Your data is still here. Check your connection and try again.',
+    fallaTitulo: 'We could not confirm the sale', fallaServidor: 'The system did not respond, so we do not know whether the sale was saved.', fallaAccion: 'Your data is still here. Press "Record sale" again without changing anything: if it was already saved, it will not be duplicated.',
+    leyendaObligatorios: 'Fields marked with * are required.',
     rechazoTitulo: 'The system rejected the sale',
     exitoTitulo: 'Sale recorded', exitoTexto: 'Sale #{id} for {total}.', cobrar: 'Collect from the customer: {monto}', verDetalle: 'View details', otra: 'Record another sale',
     cargandoDatos: 'Loading products and customers…', errorDatos: 'Products and customers could not be loaded.',
   },
+  servidor: {
+    STOCK_INSUFICIENTE: { mensaje: 'There is not enough stock of {producto}: {disponible} left and {pedido} requested.', accion: 'Reduce the quantity or wait until new production is recorded.' },
+  },
+  ventaNoEncontrada: 'We could not find that sale. Check the number or go back to the list.',
+  comprobante: { FACTURA: 'Invoice', BOLETA: 'Receipt', NOTA_CREDITO: 'Credit note' },
+  sunat: { PENDIENTE: 'pending submission to SUNAT', ACEPTADO: 'accepted by SUNAT', RECHAZADO: 'rejected by SUNAT' },
   errores: { sinPantallas: 'Your role has no screens in this prototype. Use the salesperson or administrator account.', sesion: 'Your session ended.', red: 'We could not reach the system.', redAccion: 'Check your connection and try again.', generico: 'An unexpected error occurred.' },
 };

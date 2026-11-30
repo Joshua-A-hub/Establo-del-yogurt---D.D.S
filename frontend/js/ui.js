@@ -1,5 +1,5 @@
 // Utilidades de interfaz compartidas.
-import { t } from './i18n/index.js';
+import { t, idioma, IDIOMAS } from './i18n/index.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
@@ -45,6 +45,11 @@ export function confirmar({ titulo, texto, si, no, peligro = false }) {
 
 /** Texto de un error del servidor o de red, ya en forma de { mensaje, accion }. */
 export function textoError(e) {
-  if (e && e.error) return { mensaje: e.error.mensaje, accion: e.error.accion || '' };
+  if (e && e.error) {
+    // El servidor redacta en español; en otro idioma se usa la traducción de su código, si existe (S22).
+    const c = e.error.codigo; const dic = IDIOMAS[idioma()].servidor;
+    if (c && idioma() !== 'es-PE' && dic && dic[c]) return { mensaje: t(`servidor.${c}.mensaje`, e.error.params || {}), accion: t(`servidor.${c}.accion`, e.error.params || {}) };
+    return { mensaje: e.error.mensaje, accion: e.error.accion || '' };
+  }
   return { mensaje: t('errores.red'), accion: t('errores.redAccion') };
 }
