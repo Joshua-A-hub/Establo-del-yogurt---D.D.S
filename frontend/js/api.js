@@ -43,6 +43,21 @@ export const api = {
   registrarVenta: (cuerpo, clave) => pedir('/ventas', { metodo: 'POST', cuerpo, cabeceras: { 'Idempotency-Key': clave } }),
   estadoEntrega: (id, estado) => pedir(`/ventas/${id}/entrega`, { metodo: 'PATCH', cuerpo: { estado } }),
   cancelarPedido: (id) => pedir(`/ventas/${id}/cancelacion`, { metodo: 'POST' }),
+  /** Descarga el PDF de un comprobante (necesita la sesión, por eso no es un enlace simple). */
+  pdfComprobante: async (id) => {
+    let r;
+    try { r = await fetch(`/api/comprobantes/${id}/pdf`, { headers: token ? { authorization: `Bearer ${token}` } : {} }); }
+    catch { throw new ApiError(0, null); }
+    if (!r.ok) {
+      let json = null; try { json = await r.json(); } catch { /* sin JSON */ }
+      if (r.status === 401 && token) { guardarToken(null); alExpirar(); }
+      throw new ApiError(r.status, json?.error);
+    }
+    return r.blob();
+  },
+  usuarios: () => pedir('/usuarios'),
+  crearUsuario: (cuerpo) => pedir('/usuarios', { metodo: 'POST', cuerpo }),
+  actualizarUsuario: (id, cuerpo) => pedir(`/usuarios/${id}`, { metodo: 'PUT', cuerpo }),
   productos: () => pedir('/productos'),
   clientes: () => pedir('/clientes'),
 };

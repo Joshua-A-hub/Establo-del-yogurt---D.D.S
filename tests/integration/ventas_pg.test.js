@@ -14,6 +14,7 @@ const PostgresMovimientoRepository = require('../../backend/src/infrastructure/r
 const InventarioService = require('../../backend/src/core/application/services/InventarioService');
 const VentaService = require('../../backend/src/core/application/services/VentaService');
 const crearDatosBase = require('../../backend/src/infrastructure/auth/crearDatosBase');
+const PostgresIdempotenciaStore = require('../../backend/src/infrastructure/idempotencia/PostgresIdempotenciaStore');
 
 const cfg = process.env.TEST_DB_NAME && {
   host: process.env.TEST_DB_HOST || 'localhost', port: Number(process.env.TEST_DB_PORT || 5432),
@@ -43,6 +44,7 @@ test('ventas sobre PostgreSQL: precios, stock, kardex, transacción, entregas y 
   const api = await montarApi({
     usuarios: new PostgresUsuarioRepository(pool), ventaService,
     catalogo: { categorias, productos, clientes },
+    extras: { idempotencia: new PostgresIdempotenciaStore(pool) }, // la idempotencia real, guardada en PostgreSQL
   });
   try {
     const admin = await api.tokenDe('zv_admin', 'ADMINISTRADOR');

@@ -1,7 +1,7 @@
 // Pantalla de acceso (CU-01). Estados: vacío, editando, validando, enviando, error, bloqueado por intentos.
 import { t, idioma, IDIOMAS, NOMBRES } from '../i18n/index.js';
 import { api, guardarToken } from '../api.js';
-import { esc, $, textoError, anunciar } from '../ui.js';
+import { esc, $, textoError, anunciar, leyendaObligatorios } from '../ui.js';
 
 export function montarLogin(raiz, { aviso, alEntrar, alCambiarIdioma }) {
   let temporizador = null;
@@ -20,6 +20,7 @@ export function montarLogin(raiz, { aviso, alEntrar, alCambiarIdioma }) {
         <main id="principal" class="tarjeta" tabindex="-1">
           <h1>${esc(t('marca'))}</h1>
           <p class="suave">${esc(t('login.titulo'))}</p>
+          ${leyendaObligatorios(t('login.leyendaObligatorios'))}
           <div id="aviso-login">${aviso ? `<div class="aviso aviso--${aviso.tipo}" role="status">${esc(t(aviso.clave))}</div>` : ''}</div>
           <div id="error-login" role="alert"></div>
           <form id="form-login" novalidate>

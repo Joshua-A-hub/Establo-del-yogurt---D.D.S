@@ -1,6 +1,7 @@
 'use strict';
 const Usuario = require('../../core/domain/entities/Usuario');
-const { escaparLike } = require('./ayudas');
+const { escaparLike, esDuplicado } = require('./ayudas');
+const { RegistroDuplicadoError } = require('../../core/domain/errors/errores');
 
 const COLUMNAS = `u.id, u.nombre, u.nombre_usuario, u.activo, u.version_sesion, u.clave_hash, r.nombre AS rol`;
 const aEntidad = (f) => new Usuario({
@@ -31,10 +32,13 @@ class PostgresUsuarioRepository {
   }
 
   async crear({ nombre, nombreUsuario, claveHash, rol }) {
-    const { rows } = await this.db.query(
-      `INSERT INTO usuario (nombre, nombre_usuario, clave_hash, rol_id)
-       SELECT $1, $2, $3, r.id FROM rol r WHERE r.nombre = $4 RETURNING id`,
-      [nombre, nombreUsuario, claveHash, rol]);
+    let rows;
+    try {
+      ({ rows } = await this.db.query(
+        `INSERT INTO usuario (nombre, nombre_usuario, clave_hash, rol_id)
+         SELECT $1, $2, $3, r.id FROM rol r WHERE r.nombre = $4 RETURNING id`,
+        [nombre, nombreUsuario, claveHash, rol]));
+    } catch (e) { if (esDuplicado(e)) throw new RegistroDuplicadoError(); throw e; } // el detalle de PostgreSQL no sale de infraestructura
     return this.buscarPorId(rows[0].id);
   }
 

@@ -43,13 +43,27 @@ export function confirmar({ titulo, texto, si, no, peligro = false }) {
   });
 }
 
+/** «Código de referencia: xxxxxxxx» del error del servidor (vacío si no lo trae, por ejemplo sin conexión). */
+export function referenciaDe(e) {
+  const id = e && e.error && e.error.idOperacion;
+  return id ? `${t('errores.referencia')}: ${String(id).slice(0, 8)}` : '';
+}
+
 /** Texto de un error del servidor o de red, ya en forma de { mensaje, accion }. */
 export function textoError(e) {
   if (e && e.error) {
     // El servidor redacta en español; en otro idioma se usa la traducción de su código, si existe (S22).
     const c = e.error.codigo; const dic = IDIOMAS[idioma()].servidor;
-    if (c && idioma() !== 'es-PE' && dic && dic[c]) return { mensaje: t(`servidor.${c}.mensaje`, e.error.params || {}), accion: t(`servidor.${c}.accion`, e.error.params || {}) };
-    return { mensaje: e.error.mensaje, accion: e.error.accion || '' };
+    // La referencia (idOperacion) permite ubicar el caso en el registro del servidor.
+    const ref = referenciaDe(e);
+    const unir = (a) => [a, ref].filter(Boolean).join(' ');
+    if (c && idioma() !== 'es-PE' && dic && dic[c]) return { mensaje: t(`servidor.${c}.mensaje`, e.error.params || {}), accion: unir(t(`servidor.${c}.accion`, e.error.params || {})) };
+    return { mensaje: e.error.mensaje, accion: unir(e.error.accion || '') };
   }
   return { mensaje: t('errores.red'), accion: t('errores.redAccion') };
+}
+
+/** Leyenda de campos obligatorios: el asterisco del texto se pinta del mismo color que el de las etiquetas. */
+export function leyendaObligatorios(texto) {
+  return `<p class="leyenda-obligatorios" id="leyenda-obligatorios">${esc(texto).replace(/\*/g, '<span class="requerido" aria-hidden="true">*</span>')}</p>`;
 }

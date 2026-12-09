@@ -59,4 +59,9 @@ class DuplicadoError extends AppError {
   constructor(codigo, { campo, params, existente }) { super(codigo, { campo, params, extra: existente ? { existente } : undefined }); }
 }
 
-module.exports = { errorCampo, DuplicadoError, CredencialesInvalidasError, SesionExpiradaError, NoAutenticadoError, SinPermisoError, DemasiadosIntentosError, ValidacionError, StockInsuficienteError, TransicionEntregaInvalidaError, NoEncontradoError, ReglaNegocioError };
+/** Un dato único ya existe (lo detecta la base de datos al escribir). No es un AppError: el servicio decide qué mensaje dar. */
+class RegistroDuplicadoError extends Error {
+  constructor() { super('registro duplicado'); this.name = 'RegistroDuplicadoError'; }
+}
+
+module.exports = { RegistroDuplicadoError, errorCampo, DuplicadoError, CredencialesInvalidasError, SesionExpiradaError, NoAutenticadoError, SinPermisoError, DemasiadosIntentosError, ValidacionError, StockInsuficienteError, TransicionEntregaInvalidaError, NoEncontradoError, ReglaNegocioError };

@@ -17,7 +17,7 @@ test('migrar aplica el esquema, es idempotente y queda registrado', { skip: !cfg
     await migrar(pool, { log: silencio });
     await migrar(pool, { log: silencio }); // segunda vez: no debe repetir nada
     const t = await pool.query("SELECT count(*)::int n FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
-    assert.strictEqual(t.rows[0].n, 15);
+    assert.strictEqual(t.rows[0].n, 16); // 15 del dominio + idempotencia (migración 006)
     const v = await pool.query('SELECT count(*)::int n FROM migracion.version_esquema');
     assert.ok(v.rows[0].n >= 2);
   } finally { await pool.end(); }

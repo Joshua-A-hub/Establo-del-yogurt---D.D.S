@@ -3,7 +3,7 @@
 // Los datos escritos NUNCA se pierden al fallar una validación (RNF-UX).
 import { t, dinero } from '../i18n/index.js';
 import { api } from '../api.js';
-import { esc, $, $$, anunciar, textoError, confirmar } from '../ui.js';
+import { esc, $, $$, anunciar, textoError, referenciaDe, confirmar, leyendaObligatorios } from '../ui.js';
 
 const CANALES = ['LOCAL', 'DELIVERY', 'MAYORISTA'];
 const PAGOS = ['EFECTIVO', 'YAPE', 'PLIN'];
@@ -92,7 +92,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
     const n = e.resumen.length;
     return `<div class="aviso aviso--error" role="alert" tabindex="-1" id="resumen-errores">
       <h2>${esc(n === 1 ? t('venta.resumenError1') : t('venta.resumenErrores', { n }))}</h2>
-      <ul>${e.resumen.map((r) => `<li><a href="#" data-foco="${esc(r.id)}">${esc(r.msg)}</a></li>`).join('')}</ul></div>`;
+      <ul>${e.resumen.map((r) => `<li><a href="#" data-foco="${esc(r.id)}">${esc(r.msg)}</a></li>`).join('')}</ul>${e.referencia ? `<p class="suave">${esc(e.referencia)}</p>` : ''}</div>`;
   }
 
   function pintarExito() {
@@ -121,7 +121,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
 
     contenedor.innerHTML = `
       <div class="barra-titulo"><h1>${esc(t('venta.titulo'))}</h1></div>
-      <p class="suave" id="leyenda-obligatorios">${esc(t('venta.leyendaObligatorios'))}</p>
+      ${leyendaObligatorios(t('venta.leyendaObligatorios'))}
       <div id="avisos-venta">${pintarResumenErrores()}${e.aviso ? `<div class="aviso aviso--error" role="alert" tabindex="-1" id="aviso-venta"><h2>${esc(e.aviso.titulo)}</h2><p>${esc(e.aviso.texto)}</p></div>` : ''}</div>
       <form id="form-venta" novalidate>
         <div class="formulario">
@@ -221,7 +221,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
   contenedor.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (e.fase === 'enviando') return; // evita el doble envío
-    e.aviso = null;
+    e.aviso = null; e.referencia = '';
     const { err, orden } = validar();
     e.errores = err; e.resumen = orden.map((k) => err[k]);
     if (orden.length) { e.fase = 'editando'; pintar(); const r = $('#resumen-errores'); r && r.focus(); return; }
@@ -234,11 +234,11 @@ export function montarNuevaVenta(contenedor, borrador = null) {
     } catch (er) {
       e.fase = 'editando';
       if (er.estado === 422 && er.error && er.error.detalles) {
-        const m = mapearServidor(er.error.detalles);
+        const m = mapearServidor(er.error.detalles); e.referencia = referenciaDe(er);
         e.errores = m.err; e.resumen = [...m.orden.map((k) => m.err[k]), ...m.sueltos.map((s) => ({ id: 'form-venta', msg: s }))];
         pintar(); const r = $('#resumen-errores'); r && r.focus();
       } else if (er.estado === 0 || er.estado >= 500) {
-        const mm = textoError(er); e.aviso = { titulo: t('venta.fallaTitulo'), texto: er.estado === 0 ? `${t('venta.fallaServidor')} ${t('venta.fallaAccion')}` : `${mm.mensaje} ${t('venta.fallaAccion')}` };
+        const mm = textoError(er); e.aviso = { titulo: t('venta.fallaTitulo'), texto: er.estado === 0 ? `${t('venta.fallaServidor')} ${t('venta.fallaAccion')}` : `${mm.mensaje} ${t('venta.fallaAccion')} ${referenciaDe(er)}`.trim() };
         pintar(); const a = $('#aviso-venta'); a && a.focus();
       } else if (er.estado === 401) { /* la sesión expiró: main.js muestra el acceso */ }
       else {

@@ -117,14 +117,32 @@ const es = {
   },
   OPERACION_DUPLICADA: {
     estado: 409,
-    mensaje: 'Esta operación ya fue registrada.',
-    accion: 'No necesita repetirla. Revise el registro con el código {codigo}.',
+    mensaje: 'Esa clave de operación ya se usó con otros datos.',
+    accion: 'Si es una venta nueva, vuelva a empezar desde la pantalla de nueva venta. Si fue un reintento, no cambie los datos.',
+  },
+  OPERACION_EN_CURSO: {
+    estado: 409,
+    mensaje: 'Esta operación todavía se está procesando.',
+    accion: 'Espere unos segundos y revise la lista de ventas antes de repetirla.',
   },
   SERVICIO_NO_DISPONIBLE: {
     estado: 503,
     mensaje: 'El sistema no puede atender en este momento.',
     accion: 'Espere un momento e intente de nuevo. Sus datos están a salvo.',
   },
+};
+
+/** Título corto y estable de cada tipo de problema (campo "title" de RFC 9457; no cambia con los datos de cada caso). */
+const TITULOS = {
+  ERROR_INTERNO: 'Error interno', RUTA_NO_ENCONTRADA: 'Ruta no encontrada', JSON_INVALIDO: 'Cuerpo de la solicitud ilegible',
+  DATOS_INVALIDOS: 'Datos inválidos', CAMPO_OBLIGATORIO: 'Campo obligatorio', MONTO_INVALIDO: 'Monto inválido',
+  CANTIDAD_INVALIDA: 'Cantidad inválida', VALOR_INVALIDO: 'Valor inválido', DOCUMENTO_INVALIDO: 'Documento inválido',
+  STOCK_INSUFICIENTE: 'Stock insuficiente', TRANSICION_ENTREGA_INVALIDA: 'Cambio de estado de entrega no permitido',
+  NO_ENCONTRADO: 'Recurso no encontrado', REGLA_NEGOCIO: 'Regla de negocio incumplida', DEMASIADOS_INTENTOS: 'Demasiados intentos',
+  CODIGO_DUPLICADO: 'Código duplicado', CATEGORIA_DUPLICADA: 'Categoría duplicada', DOCUMENTO_REGISTRADO: 'Documento ya registrado',
+  NO_AUTENTICADO: 'No autenticado', SESION_EXPIRADA: 'Sesión terminada', SIN_PERMISO: 'Sin permiso',
+  CREDENCIALES_INVALIDAS: 'Credenciales inválidas', OPERACION_DUPLICADA: 'Clave de operación reutilizada con otros datos',
+  OPERACION_EN_CURSO: 'Operación en curso', SERVICIO_NO_DISPONIBLE: 'Servicio no disponible',
 };
 
 const idiomas = { es };
@@ -140,4 +158,6 @@ function registrarMensajes(codigos, idioma = 'es') {
   idiomas[idioma] = { ...(idiomas[idioma] || {}), ...codigos };
 }
 
-module.exports = { describir, registrarMensajes, codigosBase: es };
+function titulo(codigo) { return TITULOS[codigo] || TITULOS.ERROR_INTERNO; }
+
+module.exports = { describir, registrarMensajes, titulo, codigosBase: es };

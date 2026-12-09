@@ -5,7 +5,8 @@
  * del negocio no vive en este archivo.
  */
 const path = require('node:path');
-const { cargarConfig } = require('./config/config');
+const { cargarConfig, describirConfig } = require('./config/config');
+const { verificarContratos } = require('./core/domain/interfaces/contratos');
 const { crearPoolPostgres } = require('./infrastructure/database/connection');
 const { esperarBaseDeDatos } = require('./migrar');
 const PasswordService = require('./infrastructure/auth/PasswordService');
@@ -41,19 +42,22 @@ const FacturacionService = require('./core/application/services/FacturacionServi
 const SerieService = require('./core/application/services/SerieService');
 const crearDatosBase = require('./infrastructure/auth/crearDatosBase');
 const LimitadorIntentos = require('./api/middlewares/limitador');
+const PostgresIdempotenciaStore = require('./infrastructure/idempotencia/PostgresIdempotenciaStore');
 const { crearApp } = require('./api/app');
 
 async function iniciar() {
   const config = cargarConfig();
+  console.log(`Configuración cargada (perfil ${config.entorno}): ${JSON.stringify(describirConfig(config))}`); // los secretos salen como ***
   const pool = crearPoolPostgres(config.baseDeDatos); // usuario establo_app
   await esperarBaseDeDatos(pool);
 
   const hasher = new PasswordService();
   const tokens = new JwtService({ secreto: config.jwtSecreto, expiraHoras: config.jwtExpiraHoras });
   const uow = new PostgresUnitOfWork(pool);
+  const idempotencia = new PostgresIdempotenciaStore(pool, { ttlMs: config.idempotenciaMinutos * 60 * 1000 });
   const usuarios = new PostgresUsuarioRepository(pool, uow);
   const authService = new AuthService({ usuarios, hasher, tokens });
-  const limitador = new LimitadorIntentos();
+  const limitador = new LimitadorIntentos({ max: config.limite.maxIntentos, ventanaMs: config.limite.ventanaMinutos * 60 * 1000 });
   await crearAdminInicial({ usuarios, hasher, adminInicial: config.adminInicial });
   await crearDatosBase({ pool });
 
@@ -71,16 +75,24 @@ async function iniciar() {
   const series = new PostgresSerieRepository(pool, uow);
   // La variable EMISOR elige el adaptador: pasar del prototipo a la emisión real no cambia los servicios.
   const emisor = config.emisor === 'pse' ? new EmisorPSE(config.pse) : new EmisorSimulado();
+  const comprobantes = new PostgresComprobanteRepository(pool, uow);
   const facturacionService = new FacturacionService({
-    uow, comprobantes: new PostgresComprobanteRepository(pool, uow), series, ventas, emisor, empresa: config.empresa, simulado: config.emisor !== 'pse',
+    uow, comprobantes, series, ventas, emisor, empresa: config.empresa, simulado: config.emisor !== 'pse',
+    generadorPdf: require('./infrastructure/facturacion/ComprobantePdf').generarPdf, // el PDF es infraestructura: se inyecta
   });
   const serieService = new SerieService({ series, uow });
+  // S26: antes de aceptar solicitudes se comprueba que cada pieza cumpla el contrato que el core espera.
+  verificarContratos({
+    IPasswordHasher: hasher, ITokenService: tokens, IUnitOfWork: uow, IEmisorComprobantes: emisor, IIdempotencia: idempotencia,
+    IUsuarioRepository: usuarios, IProductoRepository: productos, IClienteRepository: clientes, IVentaRepository: ventas,
+    IComprobanteRepository: comprobantes, ISerieRepository: series,
+  });
   const usuarioService = new UsuarioService({ usuarios, hasher, uow });
   const dashboardService = new DashboardService({ reportes: new PostgresReporteRepository(pool), inventario });
   const auditoriaService = new AuditoriaService({ auditoria: new PostgresAuditoriaRepository(pool) });
   const ventaService = new VentaService({ uow, ventas, productos, clientes, inventario, facturacion: facturacionService });
 
-  const app = crearApp({ pool, config, authService, limitador, categoriaService, productoService, clienteService, ventaService, facturacionService, serieService, insumoService, loteService, inventarioService: inventario, usuarioService, dashboardService, auditoriaService }, { carpetaFrontend: path.resolve(__dirname, '../../frontend') });
+  const app = crearApp({ pool, config, idempotencia, authService, limitador, categoriaService, productoService, clienteService, ventaService, facturacionService, serieService, insumoService, loteService, inventarioService: inventario, usuarioService, dashboardService, auditoriaService }, { carpetaFrontend: path.resolve(__dirname, '../../frontend') });
   const servidor = app.listen(config.puerto, () => {
     console.log(`El Establo de Yogurt escuchando en el puerto ${config.puerto}`);
   });

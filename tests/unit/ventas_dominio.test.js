@@ -43,14 +43,22 @@ test('RN-26: el desglose del IGV separa gravado, exonerado e inafecto y siempre 
   }
 });
 
-test('doble envío: la misma clave ejecuta una sola vez; si falla, se puede reintentar', async () => {
+test('doble envío: la misma clave y los mismos datos ejecutan una sola vez; si falla, se puede reintentar', async () => {
   const idem = new Idempotencia();
   let n = 0;
   const op = async () => { n += 1; await new Promise((r) => setTimeout(r, 10)); return { n }; };
-  const [a, b] = await Promise.all([idem.ejecutar(1, 'k', op), idem.ejecutar(1, 'k', op)]);
+  const [a, b] = await Promise.all([idem.ejecutar(1, 'k', 'h1', op), idem.ejecutar(1, 'k', 'h1', op)]);
   assert.strictEqual(n, 1); assert.strictEqual(a.repetida, false); assert.strictEqual(b.repetida, true); assert.strictEqual(b.resultado.n, 1);
-  assert.strictEqual((await idem.ejecutar(2, 'k', op)).repetida, false); // otro usuario: otra operación
-  await assert.rejects(idem.ejecutar(1, 'f', async () => { throw new Error('x'); }));
-  assert.strictEqual((await idem.ejecutar(1, 'f', async () => 7)).resultado, 7);
-  assert.strictEqual((await idem.ejecutar(1, undefined, op)).repetida, false); // sin clave: siempre ejecuta
+  assert.strictEqual((await idem.ejecutar(2, 'k', 'h1', op)).repetida, false); // otro usuario: otra operación
+  await assert.rejects(idem.ejecutar(1, 'f', 'h1', async () => { throw new Error('x'); }));
+  assert.strictEqual((await idem.ejecutar(1, 'f', 'h1', async () => 7)).resultado, 7);
+  assert.strictEqual((await idem.ejecutar(1, undefined, 'h1', op)).repetida, false); // sin clave: siempre ejecuta
+});
+
+test('la misma clave con otros datos es un conflicto 409 y no ejecuta nada', async () => {
+  const idem = new Idempotencia();
+  let n = 0;
+  await idem.ejecutar(1, 'clave-1', 'datos-A', async () => { n += 1; });
+  await assert.rejects(idem.ejecutar(1, 'clave-1', 'datos-B', async () => { n += 1; }), (e) => e.codigo === 'OPERACION_DUPLICADA' && e.estado === 409);
+  assert.strictEqual(n, 1);
 });

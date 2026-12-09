@@ -43,7 +43,7 @@ test('comprobantes sobre PostgreSQL: emisión, envío, notas de crédito y cance
   const ventas = new (R('Venta'))(pool, uow); const series = new (R('Serie'))(pool, uow);
   const base = new EmisorSimulado(); const estado = { forzar: null };
   const emisor = { emitir: (c) => (estado.forzar ? estado.forzar(c) : base.emitir(c)) };
-  const facturacionService = new FacturacionService({ uow, comprobantes: new (R('Comprobante'))(pool, uow), series, ventas, emisor, empresa: { ruc: '20000000001', nombre: 'EMPRESA PRUEBA', direccion: 'x' }, log() {} });
+  const facturacionService = new FacturacionService({ uow, comprobantes: new (R('Comprobante'))(pool, uow), series, ventas, emisor, empresa: { ruc: '20000000001', nombre: 'EMPRESA PRUEBA', direccion: 'x' }, log() {}, generadorPdf: require('../../backend/src/infrastructure/facturacion/ComprobantePdf').generarPdf });
   const ventaService = new VentaService({ uow, ventas, productos, clientes, inventario, facturacion: facturacionService });
   ventaService.log = () => {};
   const api = await montarApi({

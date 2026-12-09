@@ -41,6 +41,7 @@ services:
     build: .
     environment:
       PORT: 3000
+      APP_ENV: ${APP_ENV:-dev}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME}
@@ -56,6 +57,10 @@ services:
       EMPRESA_NOMBRE: ${EMPRESA_NOMBRE:-}
       EMPRESA_DIRECCION: ${EMPRESA_DIRECCION:-}
       REENVIO_MINUTOS: ${REENVIO_MINUTOS:-}
+      JWT_EXPIRA_HORAS: ${JWT_EXPIRA_HORAS:-}
+      LOGIN_MAX_INTENTOS: ${LOGIN_MAX_INTENTOS:-}
+      LOGIN_VENTANA_MIN: ${LOGIN_VENTANA_MIN:-}
+      IDEMPOTENCIA_TTL_MIN: ${IDEMPOTENCIA_TTL_MIN:-}
       PSE_URL: ${PSE_URL:-}
       PSE_TOKEN: ${PSE_TOKEN:-}
     ports:
