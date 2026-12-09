@@ -1,7 +1,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const AppError = require('../../core/domain/errors/AppError');
-const { describir } = require('../../core/domain/errors/catalogo');
+const { describir, titulo } = require('../../core/domain/errors/catalogo');
 
 /** Asigna un identificador a cada solicitud para ubicarla en el registro. */
 function idOperacion(req, res, next) {
@@ -10,13 +10,25 @@ function idOperacion(req, res, next) {
   next();
 }
 
+/** Un fallo de conexión con la base (caída, reinicio o tiempo agotado) no es un error del programa: se informa como 503. */
+const CODIGOS_CONEXION = new Set(['EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EPIPE', '57P01', '57P02', '57P03', '53300']);
+function esFalloDeConexion(err) {
+  if (!err) return false;
+  const c = String(err.code || '');
+  if (CODIGOS_CONEXION.has(c) || c.startsWith('08')) return true;
+  return /Connection terminated|timeout exceeded when trying to connect|Client has encountered a connection error/i.test(String(err.message || ''));
+}
+
 function noEncontrado(req, res, next) {
   next(new AppError('RUTA_NO_ENCONTRADA'));
 }
 
 /**
- * Convierte cualquier error en la respuesta única de la API:
- *   { error: { codigo, mensaje, accion, campo?, detalles?, idOperacion } }
+ * Convierte cualquier error en la respuesta única de la API (S26). Sigue RFC 9457
+ * (Problem Details, application/problem+json) y conserva el objeto "error" que ya usa
+ * el navegador, de modo que ningún cliente existente se rompe:
+ *   { type, title, status, detail, instance, codigo, idOperacion, errors?,
+ *     error: { codigo, mensaje, accion, campo?, detalles?, idOperacion } }
  * Los fallos inesperados se registran completos en el servidor, pero el
  * usuario solo recibe un mensaje claro y tranquilizador (sin "Error 500").
  */
@@ -33,8 +45,8 @@ function manejadorErrores(log = console) {
         : err;
     }
     if (!(error instanceof AppError)) {
-      log.error(`[${req.idOperacion}]`, err);
-      error = new AppError('ERROR_INTERNO');
+      log.error(`[${req.idOperacion}]`, err); // el detalle técnico queda solo en el registro del servidor
+      error = new AppError(esFalloDeConexion(err) ? 'SERVICIO_NO_DISPONIBLE' : 'ERROR_INTERNO');
     }
     const d = describir(error.codigo, error.params);
     const cuerpo = {
@@ -52,8 +64,19 @@ function manejadorErrores(log = console) {
       cuerpo.mensaje = error.detalles.length === 1 ? error.detalles[0].mensaje : cuerpo.mensaje;
       cuerpo.accion = error.detalles.length === 1 ? error.detalles[0].accion : cuerpo.accion;
     }
-    res.status(error.estado).json({ error: cuerpo });
+    const problema = {
+      type: `urn:establo:error:${error.codigo}`, // identifica el tipo de problema
+      title: titulo(error.codigo),
+      status: error.estado,
+      detail: cuerpo.mensaje,
+      instance: `urn:uuid:${req.idOperacion}`, // identifica este caso concreto (el mismo idOperacion del registro del servidor)
+      codigo: error.codigo,
+      idOperacion: req.idOperacion,
+      ...(error.detalles ? { errors: error.detalles } : {}),
+      error: cuerpo,
+    };
+    res.status(error.estado).type('application/problem+json').json(problema);
   };
 }
 
-module.exports = { idOperacion, noEncontrado, manejadorErrores };
+module.exports = { idOperacion, noEncontrado, manejadorErrores, esFalloDeConexion };

@@ -26,44 +26,52 @@ class VentaService {
 
   /**
    * Registra la venta de punta a punta o no registra nada (RN-02).
-   * datos: { canal, clienteId?, metodoPago, items: [{ productoId, cantidad }], entrega?, tipoComprobante? }
+   * comando: { canal, clienteId?, metodoPago, items: [{ productoId, cantidad }], entrega?, tipoComprobante? }
+   * Tres pasos, cada uno con una sola responsabilidad: preparar (reglas que no necesitan bloqueo),
+   * guardar (todo dentro de UNA transacción) y enviar el comprobante (ya confirmada la venta).
    */
   async registrarVenta(datos, usuario) {
+    const preparada = await this._prepararVenta(datos);
+    const { ventaId, comprobanteId } = await this.uow.ejecutar(() => this._guardarVenta(datos, preparada, usuario), { usuarioId: usuario.id });
+    await this._enviarSinFallar(comprobanteId, usuario); // CU-11 pasos 7 y 8, ya confirmada la venta
+    return this.obtener(ventaId);
+  }
+
+  /** Reglas previas a la transacción: líneas unificadas, cliente válido y datos de entrega armados. */
+  async _prepararVenta(datos) {
     const items = this._unificarItems(datos.items);
     if (datos.canal !== 'DELIVERY' && datos.entrega) {
       throw errorCampo('entrega', 'Los datos de entrega solo se usan en pedidos delivery.', 'Quite la entrega o elija el canal delivery.');
     }
     const cliente = await this._validarCliente(datos);
-    const ids = items.map((i) => i.productoId);
     const envio = datos.canal === 'DELIVERY' ? await this.productos.buscarPorCodigo(CODIGO_ENVIO) : null;
     if (datos.canal === 'DELIVERY' && !envio) throw new ReglaNegocioError('El servicio de envío no está configurado.', 'Avise al administrador.');
     const entrega = envio ? this._armarEntrega(datos.entrega || {}, cliente, envio) : null;
+    return { items, cliente, envio, entrega };
+  }
 
+  /** Dentro de la transacción: bloquea productos, valida stock, arma y guarda la venta, kardex y comprobante pendiente. */
+  async _guardarVenta(datos, { items, cliente, envio, entrega }, usuario) {
+    const filas = await this.productos.bloquearPorIds(items.map((i) => i.productoId)); // FOR UPDATE
+    const productos = this._resolverProductos(items, filas);
+    this._validarStock(items, productos); // todo o nada
+    const venta = this.factory.crearVenta({
+      canal: datos.canal, cliente, metodoPago: datos.metodoPago, usuarioId: usuario.id,
+      items: items.map((i) => ({ producto: productos.get(i.productoId), cantidad: i.cantidad })),
+      entrega, productoEnvio: envio,
+    });
+    if (venta.total.comparar(MAX_TOTAL) > 0) throw errorCampo('items', 'El total de la venta es demasiado grande.', 'Divida la venta en dos.');
+    // RN-31: en efectivo se cobra el total redondeado hacia abajo al múltiplo de S/ 0.10; el total de la venta y del comprobante no cambia.
+    venta.redondeo = datos.metodoPago === 'EFECTIVO' ? venta.total.restar(venta.total.redondearEfectivo()) : Dinero.cero();
+    const ventaId = await this.ventas.guardar(venta);
+    for (const l of venta.lineas.filter((x) => x.controlaStock)) { // kardex, en orden de id
+      await this.inventario.registrarMovimiento({ tipo: 'SALIDA_VENTA', productoId: l.productoId, cantidad: -l.unidadesStock, ventaId, usuarioId: usuario.id });
+    }
     let comprobanteId = null;
-    const id = await this.uow.ejecutar(async () => {
-      const filas = await this.productos.bloquearPorIds(ids); // FOR UPDATE
-      const productos = this._resolverProductos(items, filas);
-      this._validarStock(items, productos); // todo o nada
-      const venta = this.factory.crearVenta({
-        canal: datos.canal, cliente, metodoPago: datos.metodoPago, usuarioId: usuario.id,
-        items: items.map((i) => ({ producto: productos.get(i.productoId), cantidad: i.cantidad })),
-        entrega, productoEnvio: envio,
-      });
-      if (venta.total.comparar(MAX_TOTAL) > 0) throw errorCampo('items', 'El total de la venta es demasiado grande.', 'Divida la venta en dos.');
-      // RN-31: en efectivo se cobra el total redondeado hacia abajo al múltiplo de S/ 0.10; el total de la venta y del comprobante no cambia.
-      venta.redondeo = datos.metodoPago === 'EFECTIVO' ? venta.total.restar(venta.total.redondearEfectivo()) : Dinero.cero();
-      const ventaId = await this.ventas.guardar(venta);
-      for (const l of venta.lineas.filter((x) => x.controlaStock)) { // kardex, en orden de id
-        await this.inventario.registrarMovimiento({ tipo: 'SALIDA_VENTA', productoId: l.productoId, cantidad: -l.unidadesStock, ventaId, usuarioId: usuario.id });
-      }
-      if (this.facturacion) { // CU-11 pasos 1 a 6: el comprobante nace pendiente dentro de la misma transacción
-        comprobanteId = await this.facturacion.emitirParaVenta({ ventaId, venta, cliente, tipoComprobante: datos.tipoComprobante, usuario });
-      }
-      return ventaId;
-    }, { usuarioId: usuario.id });
-
-    await this._enviarSinFallar(comprobanteId, usuario); // pasos 7 y 8, ya confirmada la venta
-    return this.obtener(id);
+    if (this.facturacion) { // CU-11 pasos 1 a 6: el comprobante nace pendiente dentro de la misma transacción
+      comprobanteId = await this.facturacion.emitirParaVenta({ ventaId, venta, cliente, tipoComprobante: datos.tipoComprobante, usuario });
+    }
+    return { ventaId, comprobanteId };
   }
 
   async obtener(id) {

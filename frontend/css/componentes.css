@@ -15,7 +15,9 @@
 /* Campos */
 .campo { margin-bottom: var(--espacio-4); }
 .campo label, .campo legend, .etiqueta { display: block; font-weight: 600; margin-bottom: var(--espacio-1); padding: 0; }
-.requerido { color: var(--color-error); }
+.requerido { color: var(--color-error); font-weight: 700; }
+/* Leyenda "* obligatorio": con borde de color y texto normal (no gris) para que se note antes de llenar el formulario. */
+.leyenda-obligatorios { display: inline-block; margin: 0 0 var(--espacio-3); padding: var(--espacio-1) var(--espacio-3); border-left: 4px solid var(--color-primary); background: #f3e9ee; color: var(--color-texto); font-size: var(--texto-pequeno); border-radius: 0 6px 6px 0; }
 .ayuda { color: var(--color-texto-suave); font-size: var(--texto-pequeno); margin: var(--espacio-1) 0 0; }
 .control {
   width: 100%; min-height: var(--objetivo-minimo); padding: var(--espacio-2) var(--espacio-3); font: inherit;

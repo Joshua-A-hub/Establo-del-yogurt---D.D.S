@@ -11,8 +11,8 @@ const { NoEncontradoError, ReglaNegocioError, errorCampo } = require('../../doma
  * se conserva y el comprobante queda pendiente de reenvío (RN-25).
  */
 class FacturacionService {
-  constructor({ uow, comprobantes, series, ventas, emisor, empresa, simulado = true, log = console.error }) {
-    Object.assign(this, { uow, comprobantes, series, ventas, emisor, empresa, simulado, log });
+  constructor({ uow, comprobantes, series, ventas, emisor, empresa, simulado = true, log = console.error, generadorPdf }) {
+    Object.assign(this, { uow, comprobantes, series, ventas, emisor, empresa, simulado, log, generadorPdf });
   }
 
   /**
@@ -109,10 +109,10 @@ class FacturacionService {
   async listarDeVenta(ventaId) { return (await this.comprobantes.listarDeVenta(ventaId)).map(comprobantePublico); }
 
   async generarPdf(id) {
-    const { generarPdf } = require('../../../infrastructure/facturacion/ComprobantePdf');
+    if (!this.generadorPdf) throw new ReglaNegocioError('La descarga del PDF no está disponible.', 'Intente más tarde.');
     const f = await this.comprobantes.buscarPorId(id);
     if (!f) throw new NoEncontradoError('el comprobante');
-    return generarPdf({ comprobante: comprobantePublico(f), lineas: await this._lineas(f.venta_id), empresa: this.empresa, simulado: this.simulado });
+    return this.generadorPdf({ comprobante: comprobantePublico(f), lineas: await this._lineas(f.venta_id), empresa: this.empresa, simulado: this.simulado });
   }
 }
 module.exports = FacturacionService;

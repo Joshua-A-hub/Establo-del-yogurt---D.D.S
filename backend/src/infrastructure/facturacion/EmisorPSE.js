@@ -5,7 +5,7 @@
  * que elija el propietario. El formato del mensaje y de la respuesta depende del proveedor:
  * esta clase fija el contrato con el sistema y concentra TODO lo que habrá que ajustar al
  * contratarlo. Se activa con EMISOR=pse, PSE_URL y PSE_TOKEN. No se ha probado contra un
- * proveedor real (solo con una respuesta simulada en las pruebas).
+ * proveedor real: las pruebas TC-28-05 a TC-28-07 usan una función fetch simulada.
  */
 class EmisorPSE {
   constructor({ url, token, fetchFn = globalThis.fetch, tiempoMs = 15000 }) { Object.assign(this, { url, token, fetchFn, tiempoMs }); }

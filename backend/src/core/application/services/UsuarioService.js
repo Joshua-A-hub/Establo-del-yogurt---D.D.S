@@ -1,6 +1,5 @@
 'use strict';
-const { NoEncontradoError, ReglaNegocioError, errorCampo } = require('../../domain/errors/errores');
-const { esDuplicado } = require('../../../infrastructure/repositories/ayudas');
+const { NoEncontradoError, ReglaNegocioError, RegistroDuplicadoError, errorCampo } = require('../../domain/errors/errores');
 
 const CLAVE_MIN = 8;
 const CLAVE_MAX = 72; // bcrypt solo usa los primeros 72 bytes: más largo daría una falsa sensación de seguridad
@@ -30,7 +29,7 @@ class UsuarioService {
     try {
       const u = await this.uow.ejecutar(() => this.usuarios.crear({ nombre, nombreUsuario, claveHash, rol }), { usuarioId: actor.id });
       return u.aAdmin();
-    } catch (e) { if (esDuplicado(e)) throw repetido(); throw e; }
+    } catch (e) { if (e instanceof RegistroDuplicadoError) throw repetido(); throw e; }
   }
 
   /** PUT: nombre, rol y estado. El nombre de usuario no cambia (es la identidad en la auditoría). */

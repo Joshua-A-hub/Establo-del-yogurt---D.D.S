@@ -1,0 +1,1152 @@
+[
+ {
+  "nombre": "01 local en efectivo con líneas repetidas que se unifican",
+  "resultado": {
+   "id": 100,
+   "canal": "LOCAL",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "LOCAL",
+     "metodoPago": "EFECTIVO",
+     "clienteId": null,
+     "usuarioId": 7,
+     "total": "$40.00",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 3,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$30.00",
+       "controlaStock": true,
+       "unidadesStock": 3
+      },
+      {
+       "productoId": 2,
+       "codigo": "P2",
+       "nombre": "prod2",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.00",
+       "controlaStock": true,
+       "unidadesStock": 2
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -3,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 2,
+     "cantidad": -2,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$40.00",
+     "cliente": null,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "02 mayorista a un distribuidor con factura",
+  "resultado": {
+   "id": 100,
+   "canal": "MAYORISTA",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "MAYORISTA",
+     "metodoPago": "EFECTIVO",
+     "clienteId": 5,
+     "usuarioId": 7,
+     "total": "$8.00",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$8.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$8.00",
+       "controlaStock": true,
+       "unidadesStock": 1
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$8.00",
+     "tipo": "FACTURA",
+     "cliente": 5,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "03 delivery con cliente, referencia y costo de envío propio",
+  "resultado": {
+   "id": 100,
+   "canal": "DELIVERY",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "productos",
+    "buscarPorCodigo",
+    "ENVIO"
+   ],
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "DELIVERY",
+     "metodoPago": "YAPE",
+     "clienteId": 5,
+     "usuarioId": 7,
+     "total": "$14.50",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.00",
+       "controlaStock": true,
+       "unidadesStock": 1
+      },
+      {
+       "productoId": 99,
+       "codigo": "ENVIO",
+       "nombre": "Envío",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$4.50",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$4.50",
+       "controlaStock": false,
+       "unidadesStock": 0
+      }
+     ],
+     "entrega": {
+      "direccion": "Av. Perú 10",
+      "referencia": "portón verde",
+      "horaProgramada": "2026-12-09T01:00:00.000Z",
+      "costoEnvio": "$4.50"
+     }
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$14.50",
+     "cliente": 5,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "04 delivery con costo de envío por defecto y dirección del cliente",
+  "resultado": {
+   "id": 100,
+   "canal": "DELIVERY",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "productos",
+    "buscarPorCodigo",
+    "ENVIO"
+   ],
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "DELIVERY",
+     "metodoPago": "PLIN",
+     "clienteId": 5,
+     "usuarioId": 7,
+     "total": "$13.00",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.00",
+       "controlaStock": true,
+       "unidadesStock": 1
+      },
+      {
+       "productoId": 99,
+       "codigo": "ENVIO",
+       "nombre": "Envío",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$3.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$3.00",
+       "controlaStock": false,
+       "unidadesStock": 0
+      }
+     ],
+     "entrega": {
+      "direccion": "Jr. Cliente 1",
+      "referencia": null,
+      "horaProgramada": null,
+      "costoEnvio": "$3.00"
+     }
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$13.00",
+     "cliente": 5,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "05 el envío al emisor falla: la venta se conserva y se anota",
+  "resultado": {
+   "id": 100,
+   "canal": "LOCAL",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "LOCAL",
+     "metodoPago": "EFECTIVO",
+     "clienteId": null,
+     "usuarioId": 7,
+     "total": "$10.00",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.00",
+       "controlaStock": true,
+       "unidadesStock": 1
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$10.00",
+     "tipo": "BOLETA",
+     "cliente": null,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "log",
+    "Envío del comprobante 77 pendiente: el proveedor no responde"
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "06 sin servicio de facturación",
+  "resultado": {
+   "id": 100,
+   "canal": "LOCAL",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "LOCAL",
+     "metodoPago": "EFECTIVO",
+     "clienteId": null,
+     "usuarioId": 7,
+     "total": "$10.00",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.00",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.00",
+       "controlaStock": true,
+       "unidadesStock": 1
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "07 stock insuficiente en dos productos",
+  "resultado": null,
+  "error": {
+   "clase": "StockInsuficienteError",
+   "codigo": "STOCK_INSUFICIENTE",
+   "campo": "cantidad",
+   "params": {
+    "producto": "prod1 (u)",
+    "disponible": 10,
+    "pedido": 11
+   },
+   "extra": {
+    "faltantes": [
+     {
+      "productoId": 1,
+      "producto": "prod1 (u)",
+      "disponible": 10,
+      "pedido": 11
+     },
+     {
+      "productoId": 2,
+      "producto": "prod2 (u)",
+      "disponible": 10,
+      "pedido": 12
+     }
+    ]
+   }
+  },
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "uow",
+    "deshace",
+    "STOCK_INSUFICIENTE"
+   ]
+  ]
+ },
+ {
+  "nombre": "08 datos de entrega en una venta local",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "entrega",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "entrega",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "Los datos de entrega solo se usan en pedidos delivery.",
+     "accion": "Quite la entrega o elija el canal delivery."
+    }
+   ]
+  },
+  "traza": []
+ },
+ {
+  "nombre": "09 delivery sin cliente",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "clienteId",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "clienteId",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "Un pedido delivery necesita un cliente registrado.",
+     "accion": "Busque o registre al cliente e inténtelo de nuevo."
+    }
+   ]
+  },
+  "traza": []
+ },
+ {
+  "nombre": "10 delivery sin dirección en ningún lado",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "entrega.direccion",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "entrega.direccion",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "Falta la dirección de entrega.",
+     "accion": "Escriba la dirección del pedido."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "productos",
+    "buscarPorCodigo",
+    "ENVIO"
+   ]
+  ]
+ },
+ {
+  "nombre": "11 delivery sin el servicio de envío configurado",
+  "resultado": null,
+  "error": {
+   "clase": "ReglaNegocioError",
+   "codigo": "REGLA_NEGOCIO",
+   "params": {
+    "mensaje": "El servicio de envío no está configurado.",
+    "accion": "Avise al administrador."
+   }
+  },
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "productos",
+    "buscarPorCodigo",
+    "ENVIO"
+   ]
+  ]
+ },
+ {
+  "nombre": "12 producto desactivado",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "items[0].productoId",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "items[0].productoId",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "Uno de los productos no existe o está desactivado.",
+     "accion": "Quítelo de la venta o elija otro producto."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "uow",
+    "deshace",
+    "DATOS_INVALIDOS"
+   ]
+  ]
+ },
+ {
+  "nombre": "13 el envío no se agrega como producto",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "items[0].productoId",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "items[0].productoId",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "El envío no se agrega como producto.",
+     "accion": "Use los datos de entrega del pedido delivery."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     99
+    ]
+   ],
+   [
+    "uow",
+    "deshace",
+    "DATOS_INVALIDOS"
+   ]
+  ]
+ },
+ {
+  "nombre": "14 total demasiado grande",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "items",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "items",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "El total de la venta es demasiado grande.",
+     "accion": "Divida la venta en dos."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "uow",
+    "deshace",
+    "DATOS_INVALIDOS"
+   ]
+  ]
+ },
+ {
+  "nombre": "15 mayorista a un cliente que no es distribuidor",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "clienteId",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "clienteId",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "La venta mayorista solo se registra a un distribuidor.",
+     "accion": "Elija un cliente distribuidor o cambie el canal."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ]
+  ]
+ },
+ {
+  "nombre": "16 hora programada ya pasada",
+  "resultado": null,
+  "error": {
+   "clase": "ValidacionError",
+   "codigo": "DATOS_INVALIDOS",
+   "campo": "entrega.horaProgramada",
+   "params": {},
+   "detalles": [
+    {
+     "campo": "entrega.horaProgramada",
+     "codigo": "VALOR_INVALIDO",
+     "mensaje": "La hora programada ya pasó.",
+     "accion": "Elija una hora futura."
+    }
+   ]
+  },
+  "traza": [
+   [
+    "clientes",
+    "buscarPorId",
+    5
+   ],
+   [
+    "productos",
+    "buscarPorCodigo",
+    "ENVIO"
+   ]
+  ]
+ },
+ {
+  "nombre": "17 pago con Yape y total sin múltiplo de S/ 0.10: no hay redondeo",
+  "resultado": {
+   "id": 100,
+   "canal": "LOCAL",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "LOCAL",
+     "metodoPago": "YAPE",
+     "clienteId": null,
+     "usuarioId": 7,
+     "total": "$10.05",
+     "redondeo": "$0.00",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.05",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.05",
+       "controlaStock": true,
+       "unidadesStock": 1
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$10.05",
+     "cliente": null,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ },
+ {
+  "nombre": "18 pago en efectivo y total sin múltiplo de S/ 0.10: redondeo RN-31",
+  "resultado": {
+   "id": 100,
+   "canal": "LOCAL",
+   "estado": "REGISTRADA",
+   "total": "10.00"
+  },
+  "error": null,
+  "traza": [
+   [
+    "uow",
+    "abre",
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "productos",
+    "bloquearPorIds",
+    [
+     1
+    ]
+   ],
+   [
+    "ventas",
+    "guardar",
+    {
+     "canal": "LOCAL",
+     "metodoPago": "EFECTIVO",
+     "clienteId": null,
+     "usuarioId": 7,
+     "total": "$10.05",
+     "redondeo": "$0.05",
+     "lineas": [
+      {
+       "productoId": 1,
+       "codigo": "P1",
+       "nombre": "prod1",
+       "presentacion": "u",
+       "cantidad": 1,
+       "precioAplicado": "$10.05",
+       "afectacionIgv": "GRAVADO",
+       "subtotal": "$10.05",
+       "controlaStock": true,
+       "unidadesStock": 1
+      }
+     ],
+     "entrega": null
+    }
+   ],
+   [
+    "inventario",
+    "registrarMovimiento",
+    {
+     "tipo": "SALIDA_VENTA",
+     "productoId": 1,
+     "cantidad": -1,
+     "ventaId": 100,
+     "usuarioId": 7
+    }
+   ],
+   [
+    "facturacion",
+    "emitirParaVenta",
+    {
+     "ventaId": 100,
+     "total": "$10.05",
+     "cliente": null,
+     "usuario": 7
+    }
+   ],
+   [
+    "uow",
+    "confirma"
+   ],
+   [
+    "facturacion",
+    "enviar",
+    77,
+    {
+     "usuarioId": 7
+    }
+   ],
+   [
+    "ventas",
+    "buscarPorId",
+    100
+   ],
+   [
+    "facturacion",
+    "listarDeVenta",
+    100
+   ]
+  ]
+ }
+]

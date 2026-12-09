@@ -2,7 +2,7 @@
 
 Base del sistema descrito en el informe (secciones 3 y 4): estructura por capas,
 Docker, roles de base de datos, migraciones y formato de errores en español.
-Incluye acceso, catálogo, clientes, ventas con kardex y entregas, comprobantes electrónicos con notas de crédito, insumos y lotes de producción, compras y ajustes, usuarios, dashboard y auditoría. Aún no tiene pantallas (Entregable 3). Las decisiones de diseño que van más allá del informe están en `docs/decisiones_para_informe.md`.
+Incluye acceso, catálogo, clientes, ventas con kardex y entregas, comprobantes electrónicos con notas de crédito, insumos y lotes de producción, compras y ajustes, usuarios, dashboard y auditoría. Incluye las pantallas de pedidos y nueva venta (español e inglés). Las decisiones de diseño que van más allá del informe están en `docs/decisiones_para_informe.md`.
 
 ## Cómo ejecutarlo (Docker Desktop abierto)
 
@@ -40,6 +40,9 @@ docker compose exec app node scripts/probar_ventas.js          # 24 comprobacion
 docker compose exec app node scripts/probar_comprobantes.js    # 23
 docker compose exec app node scripts/probar_produccion.js      # 26
 docker compose exec app node scripts/probar_administracion.js  # 31
+docker compose exec app node scripts/prueba_integradora.js antes   # S30: CP-01 a CP-04
+# docker compose down (sin -v) y docker compose up; luego, con el id y total que imprimió «antes»:
+docker compose exec app node scripts/prueba_integradora.js despues <id> <total>   # CP-05: la venta sigue
 ```
 `--reponer` devuelve el stock al nivel inicial (por el kardex) para poder repetir las pruebas.
 
@@ -49,7 +52,7 @@ docker compose exec app node scripts/probar_administracion.js  # 31
 - Productos: `GET ?categoria= ?q=`, `GET /:id`, `POST`, `PUT /:id`, `DELETE /:id` (desactiva). Leer: todos los roles; modificar: administrador.
 - Clientes: `GET ?telefono= ?documento= ?q=`, `GET /:id`, `POST`, `PUT /:id` (administrador y vendedor); `DELETE /:id` desactiva (solo administrador).
 - Para reactivar un registro desactivado: `PUT` con `"activo": true`.
-- Ventas: `POST /ventas` (vendedor), `GET /ventas ?canal= ?estado= ?entrega= ?desde= ?hasta= ?limite=` y `GET /ventas/:id` (administrador y vendedor), `PATCH /ventas/:id/entrega` con `{"estado":"EN_CAMINO"|"ENTREGADA"}` (vendedor).
+- Ventas: `POST /ventas` (vendedor), `GET /ventas ?canal= ?estado= ?entrega= ?desde= ?hasta= ?limite=` y `GET /ventas/:id` (administrador, vendedor y producción), `PATCH /ventas/:id/entrega` con `{"estado":"EN_CAMINO"|"ENTREGADA"}` (vendedor).
   - Cuerpo de `POST /ventas`: `canal` (LOCAL, DELIVERY, MAYORISTA), `metodoPago` (EFECTIVO, YAPE, PLIN), `items` (`productoId`, `cantidad`), `clienteId` (obligatorio en delivery y mayorista), `entrega` (`direccion`, `referencia`, `horaProgramada`, `costoEnvio`; solo delivery).
   - Todo o nada: si un producto no alcanza no se registra la venta ni se descuenta ningún stock. Cada salida queda en el kardex con su saldo.
   - Doble clic: si se envía la cabecera `Idempotency-Key` (8 a 80 letras, números o guiones) y llega repetida, la venta se registra una sola vez y la segunda respuesta devuelve la misma venta (la clave se recuerda 15 minutos en memoria).
@@ -106,3 +109,9 @@ Pantallas: inicio de sesión, bandeja de pedidos (con detalle), nueva venta y de
 - Diseño adaptable probado a 320, 390, 768 y 1280 px; accesibilidad WCAG 2.2 AA (teclado, etiquetas, resumen de errores, objetivos de 44 px).
 - Probar en el celular: misma red Wi-Fi, `http://<IP-de-la-PC>:3000`. En el emulador de Android Studio: `http://10.0.2.2:3000`.
 - Después de actualizar: `docker compose up --build` (reconstruye la imagen con el frontend nuevo).
+
+## Configuración por perfil, contratos y errores (sesiones 25 y 26)
+- `APP_ENV` elige el perfil: `dev` (por defecto), `test` o `prod`. Cada perfil tiene reglas propias (por ejemplo, en `prod` el emisor debe ser `pse` con `PSE_URL` en https, el secreto JWT no puede ser el de ejemplo y no se define `DEMO_CLAVE`; en `test` el emisor es simulado y sin reintento automático). Si algo no cumple, la aplicación no arranca y lista **todos** los problemas juntos, sin mostrar secretos. `NODE_ENV` queda para las librerías de Node y no decide estas reglas. Las variables están en `.env.example`.
+- Al arrancar se verifica que cada pieza cumpla el contrato que el núcleo espera (`backend/src/core/domain/interfaces/contratos.js`).
+- Los errores usan el formato RFC 9457 (`application/problem+json`: `type`, `title`, `status`, `detail`, `instance`) y conservan el objeto `error` que usa el navegador. El mismo `idOperacion` aparece en la cabecera `X-Id-Operacion` y en el registro del servidor.
+- `POST /ventas` con `Idempotency-Key`: la clave se guarda en PostgreSQL (tabla `idempotencia`, migración 006). Misma clave y mismos datos: una sola venta y la respuesta se repite (200 con `Idempotent-Replay: true`). Misma clave con otros datos: 409 `OPERACION_DUPLICADA`. Si la primera solicitud sigue en curso: 409 `OPERACION_EN_CURSO`.

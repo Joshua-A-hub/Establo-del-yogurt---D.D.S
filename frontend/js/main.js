@@ -5,6 +5,7 @@ import { esc, $, enfocarTitulo } from './ui.js';
 import { montarLogin } from './vistas/login.js';
 import { montarBandeja } from './vistas/bandeja.js';
 import { montarNuevaVenta } from './vistas/nuevaVenta.js';
+import { montarUsuarios } from './vistas/usuarios.js';
 
 const raiz = document.getElementById('raiz');
 let usuario = null;
@@ -16,6 +17,7 @@ function ruta() {
   const h = location.hash.replace(/^#\/?/, '');
   const [seccion, id] = h.split('/');
   if (seccion === 'nueva') return { nombre: 'nueva' };
+  if (seccion === 'usuarios') return { nombre: 'usuarios' };
   return { nombre: 'pedidos', id: id || null };
 }
 
@@ -26,7 +28,7 @@ function limpiarVista() { vista?.instancia?.destruir?.(); vista = null; }
 function pintarCabecera() {
   const puedeVender = usuario.rol === 'VENDEDOR';
   const r = ruta();
-  document.title = `${t(r.nombre === 'nueva' ? 'nav.nueva' : 'nav.pedidos')} — ${t('marca')}`; // título distinto por pantalla (WCAG 2.4.2)
+  document.title = `${t(r.nombre === 'nueva' ? 'nav.nueva' : r.nombre === 'usuarios' ? 'nav.usuarios' : 'nav.pedidos')} — ${t('marca')}`; // título distinto por pantalla (WCAG 2.4.2)
   $('#cabecera').innerHTML = `
     <div class="cabecera__fila">
       <a class="marca" href="#/pedidos">${esc(t('marca'))}</a>
@@ -34,6 +36,7 @@ function pintarCabecera() {
       <nav class="nav" id="nav" aria-label="${esc(t('nav.principal'))}">
         <a href="#/pedidos" ${r.nombre === 'pedidos' ? 'aria-current="page"' : ''}>${esc(t('nav.pedidos'))}</a>
         ${puedeVender ? `<a href="#/nueva" ${r.nombre === 'nueva' ? 'aria-current="page"' : ''}>${esc(t('nav.nueva'))}</a>` : ''}
+        ${usuario.rol === 'ADMINISTRADOR' ? `<a href="#/usuarios" ${r.nombre === 'usuarios' ? 'aria-current="page"' : ''}>${esc(t('nav.usuarios'))}</a>` : ''}
       </nav>
       <div class="herramientas" id="herramientas">
         <span class="usuario">${esc(usuario.nombre === t(`roles.${usuario.rol}`) ? usuario.nombre : t('usuario', { nombre: usuario.nombre, rol: t(`roles.${usuario.rol}`) }))}</span>
@@ -87,6 +90,7 @@ function montarRuta() {
   const r = ruta();
   const contenedor = $('#principal');
   if (r.nombre === 'nueva' && usuario.rol !== 'VENDEDOR') { location.hash = '#/pedidos'; return; }
+  if (r.nombre === 'usuarios' && usuario.rol !== 'ADMINISTRADOR') { location.hash = '#/pedidos'; return; }
   if (vista && vista.nombre === 'pedidos' && r.nombre === 'pedidos') { vista.instancia.irA(r.id); return; } // misma bandeja: solo cambia el detalle
   limpiarVista();
   const div = document.createElement('div');
@@ -96,12 +100,14 @@ function montarRuta() {
     borradorVenta = null;
     vista = { nombre: 'nueva', instancia: montarNuevaVenta(div, b) };
   }
+  else if (r.nombre === 'usuarios') vista = { nombre: 'usuarios', instancia: montarUsuarios(div, { usuario }) };
   else vista = { nombre: 'pedidos', instancia: montarBandeja(div, { usuario, id: r.id }) };
 }
 
 function pintar() {
   limpiarVista();
   if (!usuario) {
+    if (/^#\/(nueva|pedidos)/.test(location.hash)) volverA = location.hash; // recuerda a dónde quería ir antes de ingresar
     raiz.innerHTML = '';
     document.title = `${t('login.titulo')} — ${t('marca')}`;
     const aviso = avisoLogin; avisoLogin = null;
@@ -122,7 +128,7 @@ function pintar() {
 }
 
 window.addEventListener('hashchange', () => {
-  if (!usuario) return;
+  if (!usuario) { if (/^#\/(nueva|pedidos)/.test(location.hash)) volverA = location.hash; return; } // sin sesión solo se recuerda el destino
   // No se descarta una venta a medias sin avisar: el formulario ya pide confirmación al cancelar; aquí solo se enruta.
   pintarCabecera(); montarRuta();
   if (vista && vista.nombre !== 'pedidos') enfocarTitulo();
@@ -136,6 +142,28 @@ alSesionExpirada(() => {
 
 (async function iniciar() {
   document.documentElement.lang = idioma();
-  if (hayToken()) { try { usuario = (await api.yo()).usuario; } catch { guardarToken(null); } }
+  if (hayToken()) await recuperarSesion();
   pintar();
 })();
+
+/**
+ * Al abrir la página con una sesión guardada se verifica con el servidor. Solo un 401 (sesión
+ * inválida) cierra la sesión: si el sistema no está disponible (503, caída de la base de datos o
+ * de la red) se conserva la sesión, se avisa con claridad y se reintenta solo cada 5 segundos.
+ */
+async function recuperarSesion() {
+  raiz.innerHTML = `<main class="contenedor" id="espera"><p role="status">${esc(t('sistema.cargando'))}</p></main>`;
+  for (;;) {
+    try { usuario = (await api.yo()).usuario; return; } catch (e) {
+      if (e.estado === 401) { guardarToken(null); return; }
+      raiz.innerHTML = `<main class="contenedor" id="espera"><div class="aviso aviso--info" role="status">
+        <h2>${esc(t('sistema.noDisponibleTitulo'))}</h2><p>${esc(t('sistema.noDisponible'))}</p></div>
+        <button class="btn" type="button" id="btn-reintentar">${esc(t('sistema.reintentar'))}</button></main>`;
+      await new Promise((ok) => {
+        const id = setTimeout(ok, 5000);
+        $('#btn-reintentar').addEventListener('click', () => { clearTimeout(id); ok(); });
+      });
+      raiz.innerHTML = `<main class="contenedor" id="espera"><p role="status">${esc(t('sistema.cargando'))}</p></main>`;
+    }
+  }
+}

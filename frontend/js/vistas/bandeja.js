@@ -82,7 +82,7 @@ export function montarBandeja(contenedor, { usuario, id }) {
         </div>
         <h3 style="margin-top:1rem">${esc(t('detalle.comprobantes'))}</h3>
         ${v.comprobantes && v.comprobantes.length
-          ? `<ul>${v.comprobantes.map((c) => `<li>${esc(c.numero)} · ${esc(t(`comprobante.${c.tipo}`))} · ${esc(t(`sunat.${c.estadoSunat}`))}</li>`).join('')}</ul>`
+          ? `<ul>${v.comprobantes.map((c) => `<li>${esc(c.numero)} · ${esc(t(`comprobante.${c.tipo}`))} · ${esc(t(`sunat.${c.estadoSunat}`))} <button class="btn btn--secundario" type="button" data-pdf="${esc(c.id)}" data-numero="${esc(c.numero)}" aria-label="${esc(t('detalle.descargarPdfDe', { numero: c.numero }))}" style="margin-left:.5rem;padding:.2rem .7rem">${esc(t('detalle.descargarPdf'))}</button></li>`).join('')}</ul>`
           : `<p class="suave">${esc(t('detalle.sinComprobantes'))}</p>`}
         ${puedeAvanzar && ['PENDIENTE', 'EN_CAMINO'].includes(en.estado) ? `<div class="acciones">
           ${en.estado === 'PENDIENTE' ? `<button class="btn" type="button" data-avanzar="EN_CAMINO">${esc(t('detalle.enCamino'))}</button>` : ''}
@@ -157,6 +157,17 @@ export function montarBandeja(contenedor, { usuario, id }) {
     } catch (err) { const m = textoError(err); e.aviso = { tipo: 'error', texto: `${t('detalle.errorAccion')} ${m.mensaje} ${m.accion}` }; pintar(); enfocarDetalle(); }
   }
 
+  async function descargarPdf(id, numero) {
+    try {
+      const blob = await api.pdfComprobante(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `${numero}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      e.aviso = { tipo: 'ok', texto: t('detalle.pdfListo', { numero }) };
+    } catch (err) { const m = textoError(err); e.aviso = { tipo: 'error', texto: `${t('detalle.errorAccion')} ${m.mensaje} ${m.accion}` }; }
+    pintar(); enfocarDetalle();
+  }
+
   async function refrescarFila() {
     try { e.ventas = (await api.ventas({ canal: e.filtros.canal, entrega: e.filtros.entrega, estado: e.filtros.estado })).ventas; pintar(); } catch { /* la lista se actualizará con el botón */ }
   }
@@ -172,6 +183,7 @@ export function montarBandeja(contenedor, { usuario, id }) {
     if (b.dataset.accion === 'recargar') cargarLista();
     if (b.dataset.avanzar) avanzar(b.dataset.avanzar);
     if (b.hasAttribute('data-cancelar')) cancelar();
+    if (b.dataset.pdf) descargarPdf(b.dataset.pdf, b.dataset.numero);
   });
 
   esqueleto();
