@@ -38,6 +38,9 @@ const PostgresSerieRepository = require('./infrastructure/repositories/PostgresS
 const PostgresComprobanteRepository = require('./infrastructure/repositories/PostgresComprobanteRepository');
 const EmisorSimulado = require('./infrastructure/facturacion/EmisorSimulado');
 const EmisorPSE = require('./infrastructure/facturacion/EmisorPSE');
+const ConsultaSimulada = require('./infrastructure/consulta/ConsultaSimulada');
+const ConsultaHttp = require('./infrastructure/consulta/ConsultaHttp');
+const ConsultaContribuyenteService = require('./core/application/services/ConsultaContribuyenteService');
 const FacturacionService = require('./core/application/services/FacturacionService');
 const SerieService = require('./core/application/services/SerieService');
 const crearDatosBase = require('./infrastructure/auth/crearDatosBase');
@@ -81,9 +84,11 @@ async function iniciar() {
     generadorPdf: require('./infrastructure/facturacion/ComprobantePdf').generarPdf, // el PDF es infraestructura: se inyecta
   });
   const serieService = new SerieService({ series, uow });
+  // S31: CONSULTA_RUC elige la fuente de datos de contribuyentes, igual que EMISOR elige el emisor.
+  const consulta = config.consultaRuc.origen === 'http' ? new ConsultaHttp(config.consultaRuc) : new ConsultaSimulada();
   // S26: antes de aceptar solicitudes se comprueba que cada pieza cumpla el contrato que el core espera.
   verificarContratos({
-    IPasswordHasher: hasher, ITokenService: tokens, IUnitOfWork: uow, IEmisorComprobantes: emisor, IIdempotencia: idempotencia,
+    IPasswordHasher: hasher, ITokenService: tokens, IUnitOfWork: uow, IEmisorComprobantes: emisor, IConsultaContribuyente: consulta, IIdempotencia: idempotencia,
     IUsuarioRepository: usuarios, IProductoRepository: productos, IClienteRepository: clientes, IVentaRepository: ventas,
     IComprobanteRepository: comprobantes, ISerieRepository: series,
   });
@@ -92,7 +97,8 @@ async function iniciar() {
   const auditoriaService = new AuditoriaService({ auditoria: new PostgresAuditoriaRepository(pool) });
   const ventaService = new VentaService({ uow, ventas, productos, clientes, inventario, facturacion: facturacionService });
 
-  const app = crearApp({ pool, config, idempotencia, authService, limitador, categoriaService, productoService, clienteService, ventaService, facturacionService, serieService, insumoService, loteService, inventarioService: inventario, usuarioService, dashboardService, auditoriaService }, { carpetaFrontend: path.resolve(__dirname, '../../frontend') });
+  const consultaService = new ConsultaContribuyenteService({ consulta, clientes });
+  const app = crearApp({ pool, config, consultaService, idempotencia, authService, limitador, categoriaService, productoService, clienteService, ventaService, facturacionService, serieService, insumoService, loteService, inventarioService: inventario, usuarioService, dashboardService, auditoriaService }, { carpetaFrontend: path.resolve(__dirname, '../../frontend') });
   const servidor = app.listen(config.puerto, () => {
     console.log(`El Establo de Yogurt escuchando en el puerto ${config.puerto}`);
   });

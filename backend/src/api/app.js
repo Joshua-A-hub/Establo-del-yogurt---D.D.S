@@ -8,6 +8,7 @@ const catalogoRoutes = require('./routes/catalogo.routes');
 const ventasRoutes = require('./routes/ventas.routes');
 const comprobantesRoutes = require('./routes/comprobantes.routes');
 const inventarioRoutes = require('./routes/inventario.routes');
+const consultasRoutes = require('./routes/consultas.routes');
 const administracionRoutes = require('./routes/administracion.routes');
 
 /**
@@ -25,6 +26,7 @@ function crearApp(dependencias, { carpetaFrontend, log = console } = {}) {
   app.use('/api', saludRoutes(dependencias));
   if (dependencias.authService) app.use('/api', authRoutes(dependencias));
   if (dependencias.productoService) app.use('/api', catalogoRoutes(dependencias));
+  if (dependencias.consultaService) app.use('/api', consultasRoutes(dependencias));
   if (dependencias.ventaService) app.use('/api', ventasRoutes(dependencias));
   if (dependencias.facturacionService) app.use('/api', comprobantesRoutes(dependencias));
   if (dependencias.loteService) app.use('/api', inventarioRoutes(dependencias));

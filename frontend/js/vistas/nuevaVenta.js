@@ -4,6 +4,7 @@
 import { t, dinero } from '../i18n/index.js';
 import { api } from '../api.js';
 import { esc, $, $$, anunciar, textoError, referenciaDe, confirmar, leyendaObligatorios } from '../ui.js';
+import { crearClienteRapido, clienteVacio } from './clienteRapido.js';
 
 const CANALES = ['LOCAL', 'DELIVERY', 'MAYORISTA'];
 const PAGOS = ['EFECTIVO', 'YAPE', 'PLIN'];
@@ -11,8 +12,19 @@ const claveNueva = () => (globalThis.crypto && crypto.randomUUID ? crypto.random
 
 export function montarNuevaVenta(contenedor, borrador = null) {
   const vacio = () => ({ canal: '', clienteId: '', pago: '', items: [{ productoId: '', cantidad: '1' }], entrega: { direccion: '', referencia: '', hora: '' } });
-  const e = { fase: 'cargando', datos: borrador ? JSON.parse(JSON.stringify(borrador)) : vacio(), productos: [], clientes: [], envio: null, errores: {}, resumen: [], aviso: null, resultado: null, clave: null, sucio: !!borrador };
+  const e = { fase: 'cargando', datos: borrador ? JSON.parse(JSON.stringify(borrador)) : vacio(), productos: [], clientes: [], envio: null, errores: {}, resumen: [], aviso: null, resultado: null, clave: null, sucio: !!borrador, cli: clienteVacio() };
 
+  // S31: «Nuevo cliente» con búsqueda de RUC. Al crearlo (o elegir uno ya existente) queda elegido en esta venta.
+  const clienteRapido = crearClienteRapido({
+    estado: () => e,
+    repintar: () => pintar(),
+    alElegir: (c, { existente = false } = {}) => {
+      if (!existente) e.clientes.push(c);
+      e.datos.clienteId = String(c.id); e.sucio = true; e.clave = null; delete e.errores.cliente;
+      e.resumen = e.resumen.filter((x) => x.id !== 'f-cliente');
+      if (e.datos.canal === 'DELIVERY' && !e.datos.entrega.direccion && c.direccion) e.datos.entrega.direccion = c.direccion;
+    },
+  });
   const requiereCliente = () => ['DELIVERY', 'MAYORISTA'].includes(e.datos.canal);
   const productoPorId = (id) => e.productos.find((p) => String(p.id) === String(id));
 
@@ -140,6 +152,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
               ${e.clientes.map((c) => `<option value="${c.id}" ${String(c.id) === String(d.clienteId) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}
             </select>${msg('cliente', 'f-cliente')}
           </div>
+          ${clienteRapido.html()}
           ${d.canal === 'DELIVERY' ? `
           <fieldset class="completo">
             <legend class="etiqueta" style="font-size:1.05rem">${esc(t('venta.entrega'))}</legend>
@@ -176,6 +189,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
 
   // ---------- eventos ----------
   function leer(ev) {
+    if (clienteRapido.leer(ev)) return; // lo escrito en «Nuevo cliente» no cambia la venta hasta guardar el cliente
     const el = ev.target; const d = e.datos; e.sucio = true; e.clave = null; // cambió el contenido: otra operación
     if (el.name === 'canal') {
       d.canal = el.value;
@@ -206,6 +220,7 @@ export function montarNuevaVenta(contenedor, borrador = null) {
   contenedor.addEventListener('change', leer);
 
   contenedor.addEventListener('click', async (ev) => {
+    if (clienteRapido.click(ev)) return;
     const foco = ev.target.closest('[data-foco]');
     if (foco) { ev.preventDefault(); const el = document.getElementById(foco.dataset.foco); if (el) { el.scrollIntoView({ block: 'center' }); (el.matches('fieldset') ? el.querySelector('input') : el).focus(); } return; }
     const b = ev.target.closest('button'); if (!b) return;

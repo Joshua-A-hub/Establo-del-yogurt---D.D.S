@@ -63,6 +63,10 @@ services:
       IDEMPOTENCIA_TTL_MIN: ${IDEMPOTENCIA_TTL_MIN:-}
       PSE_URL: ${PSE_URL:-}
       PSE_TOKEN: ${PSE_TOKEN:-}
+      CONSULTA_RUC: ${CONSULTA_RUC:-simulada}
+      CONSULTA_RUC_URL: ${CONSULTA_RUC_URL:-}
+      CONSULTA_RUC_TOKEN: ${CONSULTA_RUC_TOKEN:-}
+      CONSULTA_RUC_TIMEOUT_MS: ${CONSULTA_RUC_TIMEOUT_MS:-}
     ports:
       - "3000:3000"
     depends_on:

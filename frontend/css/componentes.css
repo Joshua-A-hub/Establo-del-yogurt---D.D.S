@@ -65,3 +65,11 @@ fieldset { border: 0; padding: 0; margin: 0 0 var(--espacio-4); min-inline-size:
 dialog { border: 2px solid var(--color-borde); border-radius: var(--radio-tarjeta); padding: var(--espacio-5); max-width: min(28rem, calc(100vw - 2rem)); color: var(--color-texto); }
 dialog::backdrop { background: rgba(31, 26, 23, .55); }
 dialog .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); justify-content: flex-end; margin-top: var(--espacio-4); }
+
+/* S31: formulario «Nuevo cliente» dentro de Nueva venta */
+.panel-cliente legend { padding: 0 var(--espacio-2); }
+.panel-cliente { border: 2px solid var(--color-borde); border-radius: var(--radio-control); padding: var(--espacio-4); margin: var(--espacio-3) 0 0; background: var(--color-superficie); }
+.fila-buscar { display: flex; gap: var(--espacio-2); align-items: stretch; }
+.fila-buscar .control { flex: 1 1 auto; }
+.aviso--compacto { padding: var(--espacio-2) var(--espacio-3); margin: var(--espacio-2) 0; }
+.aviso--compacto p { margin: 0; }

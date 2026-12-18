@@ -24,13 +24,13 @@ Para borrar todo y empezar de cero: `docker compose down -v`.
 - **migrate**: aplica `database/migrations/*.sql` con `establo_admin` y termina. No repite lo ya aplicado y rechaza migraciones modificadas.
 - **app**: la API, con `establo_app` (sin permiso para crear ni borrar tablas).
 
-## Pruebas (opcional, requiere Node 20+)
+## Pruebas (opcional, requiere Node 20.10 o superior)
 ```
 npm install
 npm run test:unit     # sin base de datos
-npm test              # todas; las de PostgreSQL se activan con las variables de abajo
+npm test              # todas, un archivo a la vez (comparten la misma base); las de PostgreSQL se activan con las variables de abajo
 ```
-Las pruebas con PostgreSQL se activan definiendo `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER` (el administrador, `establo_admin`) y `TEST_DB_PASSWORD`. Con una base nueva (por ejemplo `docker compose up db` y `TEST_DB_PORT=5434`) deben pasar las 67.
+Las pruebas con PostgreSQL se activan definiendo `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER` (el administrador, `establo_admin`) y `TEST_DB_PASSWORD`. Con una base nueva (por ejemplo `docker compose up db` y `TEST_DB_PORT=5434`) deben pasar las 130.
 
 ## Pruebas guiadas contra el sistema en marcha
 Con `docker compose up` corriendo, y en este orden:
@@ -50,6 +50,7 @@ docker compose exec app node scripts/prueba_integradora.js despues <id> <total> 
 - Acceso: `POST /auth/login`, `POST /auth/logout`, `GET /auth/yo`.
 - Categorías: `GET`, `POST`, `PUT /:id`, `DELETE /:id` (desactiva). Leer: todos los roles; modificar: administrador.
 - Productos: `GET ?categoria= ?q=`, `GET /:id`, `POST`, `PUT /:id`, `DELETE /:id` (desactiva). Leer: todos los roles; modificar: administrador.
+- Consulta de RUC (S31): `GET /consultas/ruc/:ruc` (administrador y vendedor) devuelve `nombre`, `direccion`, `estado`, `condicion` y, si ya existe, `clienteExistente`; no guarda nada. Por defecto es simulada (RUC de prueba: 20600000013, 20600000021, 20600000030, 20600000048 «NO HABIDO», 10123456781; el 20880000013 simula una fuente caída). Para un servicio real: `CONSULTA_RUC=http`, `CONSULTA_RUC_URL` (con `{ruc}`) y `CONSULTA_RUC_TOKEN` en `.env`. En Nueva venta, «Registrar un cliente nuevo» usa esta consulta. Ver `docs/ADR-031_consulta_ruc.md`.
 - Clientes: `GET ?telefono= ?documento= ?q=`, `GET /:id`, `POST`, `PUT /:id` (administrador y vendedor); `DELETE /:id` desactiva (solo administrador).
 - Para reactivar un registro desactivado: `PUT` con `"activo": true`.
 - Ventas: `POST /ventas` (vendedor), `GET /ventas ?canal= ?estado= ?entrega= ?desde= ?hasta= ?limite=` y `GET /ventas/:id` (administrador, vendedor y producción), `PATCH /ventas/:id/entrega` con `{"estado":"EN_CAMINO"|"ENTREGADA"}` (vendedor).
