@@ -125,6 +125,16 @@ const es = {
     mensaje: 'Esta operación todavía se está procesando.',
     accion: 'Espere unos segundos y revise la lista de ventas antes de repetirla.',
   },
+  RUC_NO_ENCONTRADO: {
+    estado: 404,
+    mensaje: 'No encontramos ese RUC en la consulta.',
+    accion: 'Revise el número o escriba los datos del cliente a mano.',
+  },
+  CONSULTA_NO_DISPONIBLE: {
+    estado: 503,
+    mensaje: 'No pudimos consultar el RUC en este momento.',
+    accion: 'Escriba los datos del cliente a mano o intente de nuevo en unos minutos.',
+  },
   SERVICIO_NO_DISPONIBLE: {
     estado: 503,
     mensaje: 'El sistema no puede atender en este momento.',
@@ -143,6 +153,7 @@ const TITULOS = {
   NO_AUTENTICADO: 'No autenticado', SESION_EXPIRADA: 'Sesión terminada', SIN_PERMISO: 'Sin permiso',
   CREDENCIALES_INVALIDAS: 'Credenciales inválidas', OPERACION_DUPLICADA: 'Clave de operación reutilizada con otros datos',
   OPERACION_EN_CURSO: 'Operación en curso', SERVICIO_NO_DISPONIBLE: 'Servicio no disponible',
+  RUC_NO_ENCONTRADO: 'RUC no encontrado', CONSULTA_NO_DISPONIBLE: 'Consulta de RUC no disponible',
 };
 
 const idiomas = { es };

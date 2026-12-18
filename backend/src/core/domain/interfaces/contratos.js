@@ -12,6 +12,8 @@
  *  IUnitOfWork         { ejecutar(trabajo, { usuarioId }): Promise<resultado> }  una transacción por caso de uso
  *  IEmisorComprobantes { emitir(comprobante): Promise<{ estado, codigo, mensaje, hash, urlPdf, urlXml }> }
  *                      lanza un Error si el proveedor no responde (el comprobante queda pendiente, RN-25)
+ *  IConsultaContribuyente { consultarRuc(ruc): Promise<{ ruc, nombre, direccion, estado, condicion } | null> }
+ *                      null si el RUC no existe en la fuente; lanza un Error si la fuente no responde (S31)
  *  IIdempotencia       { ejecutar(usuarioId, clave, huella, operacion): Promise<{ resultado, repetida }> }
  *                      misma clave y misma huella: una sola ejecución; misma clave y otra huella: 409
  */
@@ -21,6 +23,7 @@ const METODOS = {
   IUnitOfWork: ['ejecutar'],
   IEmisorComprobantes: ['emitir'],
   IIdempotencia: ['ejecutar'],
+  IConsultaContribuyente: ['consultarRuc'],
   IUsuarioRepository: ['buscarPorNombreUsuario', 'buscarPorId', 'incrementarVersionSesion', 'crear', 'existeRol'],
   IVentaRepository: ['guardar', 'buscarPorId', 'listar', 'bloquearEntrega', 'bloquearVenta', 'marcarAnulada', 'lineasDeStock', 'actualizarEstadoEntrega'],
   IProductoRepository: ['listar', 'buscarPorId', 'buscarPorCodigo', 'bloquearPorIds', 'crear', 'actualizar'],

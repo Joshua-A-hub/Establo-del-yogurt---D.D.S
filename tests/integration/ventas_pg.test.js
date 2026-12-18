@@ -65,7 +65,7 @@ test('ventas sobre PostgreSQL: precios, stock, kardex, transacción, entregas y 
 
     const cliF = (await A('POST', '/api/clientes', { nombre: 'zv_final', tipoDocumento: 'DNI', numeroDocumento: '71234567', direccion: 'Jr. Prueba 123' }, admin)).cuerpo;
     const cliSinDir = (await A('POST', '/api/clientes', { nombre: 'zv_sindir', tipoDocumento: 'DNI', numeroDocumento: '71234568' }, admin)).cuerpo;
-    const cliD = (await A('POST', '/api/clientes', { nombre: 'zv_dist', tipo: 'DISTRIBUIDOR', tipoDocumento: 'RUC', numeroDocumento: '20123456786' }, admin)).cuerpo;
+    const cliD = (await A('POST', '/api/clientes', { nombre: 'zv_dist', tipo: 'DISTRIBUIDOR', tipoDocumento: 'RUC', numeroDocumento: '20555000015' }, admin)).cuerpo;
     assert.ok(cliD.id, JSON.stringify(cliD));
 
     // --- permisos

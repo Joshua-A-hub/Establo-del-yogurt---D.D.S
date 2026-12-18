@@ -84,7 +84,8 @@ el ajuste único del informe. "Verificar" marca lo que hay que contrastar con el
   válidos para una sola instancia de la API.
 - Emisión real de comprobantes no probada contra un proveedor (PSE/SUNAT).
 - Sin pantallas todavía: hay una página provisional de acceso. Las pantallas son el Entregable 3.
+- Consulta de RUC (ADR-031): solo RUC (el DNI es de RENIEC); el modo real con un servicio externo no se probó contra un proveedor.
 
 ## 5. Pruebas
-- Automáticas: 67 (unitarias, de API con repositorios en memoria y de integración con PostgreSQL).
+- Automáticas: 130 (unitarias, de API con repositorios en memoria y de integración con PostgreSQL).
 - Guiadas contra el sistema en marcha: 24 (ventas), 23 (comprobantes), 26 (producción), 31 (administración).

@@ -16,8 +16,9 @@
 
 const ENTORNOS = ['dev', 'test', 'prod'];
 const EMISORES = ['simulado', 'pse'];
+const CONSULTAS_RUC = ['simulada', 'http']; // S31: de dónde salen los datos al buscar un RUC
 const RUC_DE_EJEMPLO = '20000000001';
-const SECRETOS = ['jwtSecreto', 'adminInicial.clave', 'pse.token', 'baseDeDatos.password'];
+const SECRETOS = ['jwtSecreto', 'adminInicial.clave', 'pse.token', 'consultaRuc.token', 'baseDeDatos.password'];
 
 class ConfigError extends Error {
   constructor(problemas) {
@@ -84,15 +85,22 @@ function validarReglas(c, env, problemas) {
     else if (!/^https?:\/\//.test(c.pse.url)) problemas.push('PSE_URL debe empezar con http:// o https://.');
     if (!c.pse.token) problemas.push('EMISOR=pse exige PSE_TOKEN.');
   }
+  if (c.consultaRuc.origen === 'http') {
+    if (!c.consultaRuc.url) problemas.push('CONSULTA_RUC=http exige CONSULTA_RUC_URL.');
+    else if (!/^https?:\/\//.test(c.consultaRuc.url) || !c.consultaRuc.url.includes('{ruc}')) problemas.push('CONSULTA_RUC_URL debe empezar con http:// o https:// e incluir {ruc} donde va el número.');
+    if (!c.consultaRuc.token) problemas.push('CONSULTA_RUC=http exige CONSULTA_RUC_TOKEN (guárdelo solo en .env).');
+  }
   if (c.jwtSecreto !== undefined && c.jwtSecreto.length < 32) problemas.push('JWT_SECRET debe tener al menos 32 caracteres.');
   if (c.empresa.ruc && !/^\d{11}$/.test(c.empresa.ruc)) problemas.push('EMPRESA_RUC debe tener 11 dígitos.');
 
   if (c.entorno === 'test') {
+    if (c.consultaRuc.origen !== 'simulada') problemas.push('En test la consulta de RUC debe ser simulada: las pruebas no salen a internet.');
     if (c.emisor !== 'simulado') problemas.push('En test el emisor debe ser simulado: las pruebas no llaman a un proveedor real.');
     if (c.reenvioMinutos !== 0) problemas.push('En test REENVIO_MINUTOS debe ser 0: el reintento automático dejaría temporizadores vivos en las pruebas.');
   }
   if (c.entorno === 'prod') {
     if (c.emisor !== 'pse') problemas.push('En prod el emisor debe ser pse: un emisor simulado no genera comprobantes válidos.');
+    if (c.consultaRuc.origen === 'http' && c.consultaRuc.url && !/^https:\/\//.test(c.consultaRuc.url)) problemas.push('En prod CONSULTA_RUC_URL debe usar https://.');
     if (c.pse && c.pse.url && !/^https:\/\//.test(c.pse.url)) problemas.push('En prod PSE_URL debe usar https://.');
     if (esPlantilla(c.jwtSecreto)) problemas.push('En prod JWT_SECRET no puede ser el valor de ejemplo de .env.example.');
     if (c.jwtExpiraHoras > 12) problemas.push('En prod JWT_EXPIRA_HORAS no puede pasar de 12.');
@@ -111,6 +119,7 @@ function cargarConfig(env = process.env) {
   const l = crearLector(env, problemas);
   const entorno = l.lista('APP_ENV', ENTORNOS, 'dev');
   const emisor = l.lista('EMISOR', EMISORES, 'simulado');
+  const origenRuc = l.lista('CONSULTA_RUC', CONSULTAS_RUC, 'simulada');
   const adminUsuario = l.opcional('ADMIN_USUARIO');
   const adminClave = l.opcional('ADMIN_CLAVE');
 
@@ -123,6 +132,10 @@ function cargarConfig(env = process.env) {
     baseDeDatos,
     emisor,
     pse: emisor === 'pse' ? { url: l.opcional('PSE_URL'), token: l.opcional('PSE_TOKEN') } : null,
+    // S31: consulta de RUC al crear clientes. 'simulada' no sale a internet; 'http' usa un servicio con token.
+    consultaRuc: origenRuc === 'http'
+      ? { origen: origenRuc, url: l.opcional('CONSULTA_RUC_URL'), token: l.opcional('CONSULTA_RUC_TOKEN'), tiempoMs: l.entero('CONSULTA_RUC_TIMEOUT_MS', { porDefecto: 5000, min: 500, max: 30000 }) }
+      : { origen: origenRuc },
     // Datos del emisor que salen impresos en los comprobantes (se ajustan con los reales del negocio).
     empresa: {
       ruc: l.texto('EMPRESA_RUC', RUC_DE_EJEMPLO),

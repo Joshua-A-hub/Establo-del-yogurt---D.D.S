@@ -60,4 +60,7 @@ export const api = {
   actualizarUsuario: (id, cuerpo) => pedir(`/usuarios/${id}`, { metodo: 'PUT', cuerpo }),
   productos: () => pedir('/productos'),
   clientes: () => pedir('/clientes'),
+  crearCliente: (cuerpo) => pedir('/clientes', { metodo: 'POST', cuerpo }),
+  /** S31: busca un RUC y devuelve nombre, dirección y condición; solo ayuda a llenar el formulario (no guarda). */
+  consultarRuc: (ruc) => pedir(`/consultas/ruc/${encodeURIComponent(ruc)}`),
 };
